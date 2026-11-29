@@ -1,4 +1,4 @@
-/** Built-in note templates for coursework (§6.3), with `{{@date}}`, `{{@title}}` and `{{@course}}` placeholders. */
+/** Built-in note templates for coursework, with `{{@date}}`, `{{@title}}` and `{{@course}}` placeholders. */
 interface StudyTemplate {
   id: string;
   label: string;

@@ -253,8 +253,6 @@ class Renderer {
         return renderTimeline(this.boardContext(), buildTimeline(b));
       case 'gallery':
         return renderGallery(this.boardContext(), buildGallery(b));
-      case 'html':
-        return `<div${this.attrs(b.attrs, b.line, ['raw-html'])}><div class="code-title">Raw HTML (not rendered: trusted mode is off)</div><pre><code>${escapeHtml(b.raw)}</code></pre></div>`;
       default:
         return `<div${this.attrs(b.attrs, b.line, ['directive', `directive-${b.name}`])}>\n${this.blocks(b.children)}\n</div>`;
     }
@@ -406,18 +404,8 @@ class Renderer {
             return `<em>${inner}</em>`;
           case 'bold':
             return `<strong>${inner}</strong>`;
-          case 'boldItalic':
-            return `<strong><em>${inner}</em></strong>`;
-          case 'underline':
-            return `<u>${inner}</u>`;
           case 'strike':
             return `<del>${inner}</del>`;
-          case 'highlight':
-            return `<mark>${inner}</mark>`;
-          case 'sub':
-            return `<sub>${inner}</sub>`;
-          case 'sup':
-            return `<sup>${inner}</sup>`;
         }
         return inner;
       }
@@ -446,8 +434,6 @@ class Renderer {
       }
       case 'image':
         return this.image(n);
-      case 'span':
-        return `<span${this.attrs(n.attrs, undefined)}>${this.inline(n.children)}</span>`;
       case 'tag':
         return `<span class="tag" data-tag="${escapeHtml(n.name)}">#${escapeHtml(n.name)}</span>`;
       case 'attrs':

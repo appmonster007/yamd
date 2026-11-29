@@ -39,7 +39,6 @@ export type InlineNode =
       attrs?: Attrs;
       range: Range;
     }
-  | { type: 'span'; children: InlineNode[]; attrs: Attrs; range: Range }
   | { type: 'footnoteRef'; id: string; range: Range }
   /** Raw HTML (an inline tag or comment), sanitized when rendered. */
   | { type: 'html'; value: string; range: Range }
@@ -47,15 +46,7 @@ export type InlineNode =
   /** Attributes that couldn't be attached to anything; rendered as their source text. */
   | { type: 'attrs'; attrs: Attrs; raw: string; range: Range };
 
-export type EmphasisKind =
-  | 'italic'
-  | 'bold'
-  | 'boldItalic'
-  | 'underline'
-  | 'strike'
-  | 'highlight'
-  | 'sub'
-  | 'sup';
+export type EmphasisKind = 'italic' | 'bold' | 'strike';
 
 interface BlockBase {
   /** First and last source line (0-based, inclusive). */
@@ -148,7 +139,7 @@ export interface ContainerBlock extends BlockBase {
   type: 'container';
   name: string;
   children: Block[];
-  /** Unparsed body, kept for `:::html`. */
+  /** Unparsed body, which a derivation reads as LaTeX. */
   raw: string;
 }
 
@@ -156,7 +147,7 @@ export interface LeafBlock extends BlockBase {
   type: 'leaf';
   name: string;
   label: InlineNode[];
-  /** Label text as written, e.g. the depth in `::toc{depth=2}` or the URL in `::embed[url]`. */
+  /** Label text as written. */
   rawLabel: string;
 }
 

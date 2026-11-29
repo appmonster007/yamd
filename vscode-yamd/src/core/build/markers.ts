@@ -100,10 +100,6 @@ export function parseMarkerLine(line: string): MarkerLine | undefined {
   return o ? { name: o[1] as string, attrs: o[2] ?? '', closing: false } : undefined;
 }
 
-export function instructionMarker(name: (typeof INSTRUCTION_NAMES)[number], attrs = ''): string {
-  return openMarker(name, attrs);
-}
-
 export interface MarkerProblem {
   code: 'M001' | 'M002' | 'M003';
   severity: 'warning' | 'error';

@@ -1,13 +1,13 @@
 /**
- * Flashcards: `:::card` blocks (short Q&A included) and `:cloze[answer]` deletions are collected
- * into cards, and a spaced-repetition schedule (SM-2) decides when each is due.
+ * Flashcards: `> [!card]` callouts are collected into cards (see `calloutCards.ts`), and a
+ * spaced-repetition schedule (SM-2) decides when each is due.
  * Everything here is pure; the extension keeps the schedule in a JSON file.
  */
 
 export interface Card {
-  /** Stable across moves: an explicit `{#id}`, or a hash of the card's text. */
+  /** Stable across moves: the callout's `^id`, or a hash of its question. */
   id: string;
-  kind: 'qa' | 'cloze';
+  kind: 'qa';
   /** YAMD source shown first. */
   front: string;
   /** YAMD source shown after the answer is revealed. */

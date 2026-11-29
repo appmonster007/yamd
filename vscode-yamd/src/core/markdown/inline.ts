@@ -24,7 +24,6 @@ export function plainText(nodes: InlineNode[]): string {
         break;
       case 'emphasis':
       case 'link':
-      case 'span':
         out += recurse(n.children);
         break;
       default:

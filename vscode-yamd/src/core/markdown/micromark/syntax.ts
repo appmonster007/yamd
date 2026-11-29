@@ -12,7 +12,6 @@ import { parseAttrs } from '../attrs';
 declare module 'micromark-util-types' {
   interface TokenTypeMap {
     yamdAttributes: 'yamdAttributes';
-    yamdAttributesFlow: 'yamdAttributesFlow';
     yamdWikilink: 'yamdWikilink';
     yamdTag: 'yamdTag';
     yamdMathText: 'yamdMathText';
@@ -227,48 +226,8 @@ const mathText: Construct = {
   },
 };
 
-/** A line holding only `{attributes}`, which apply to the next block. */
-const attributesFlow: Construct = {
-  name: 'yamdAttributesFlow',
-  tokenize(effects, ok, nok) {
-    let body = '';
-    const start: State = (code) => {
-      effects.enter('yamdAttributesFlow');
-      effects.consume(code);
-      return first;
-    };
-    const first: State = (code) => {
-      if (code === codes.leftCurlyBrace || code === codes.plusSign || code === codes.dash || code === codes.tilde || code === codes.equalsTo || code === codes.greaterThan) {
-        return nok(code);
-      }
-      return inside(code);
-    };
-    const inside: State = (code) => {
-      if (code === codes.eof || markdownLineEnding(code) || code === codes.leftCurlyBrace) return nok(code);
-      if (code === codes.rightCurlyBrace) {
-        if (parseAttrs(body) === null) return nok(code);
-        effects.consume(code);
-        return after;
-      }
-      body += charOf(code);
-      effects.consume(code);
-      return inside;
-    };
-    const after: State = (code) => {
-      if (code === codes.space || code === codes.horizontalTab) {
-        effects.consume(code);
-        return after;
-      }
-      if (code !== codes.eof && !markdownLineEnding(code)) return nok(code);
-      effects.exit('yamdAttributesFlow');
-      return ok(code);
-    };
-    return start;
-  },
-};
-
 /**
- * `yamd` is the full syntax, used inside widget blocks (tags, `{key=value}` attributes, variables…).
+ * `yamd` is the syntax used inside widget blocks: `#tags` and `{key=value}` attributes on items.
  * `gfm` is for ordinary prose, where only Markdown's own syntax applies, plus `[[wikilinks]]`.
  */
 export type Dialect = 'yamd' | 'gfm';
@@ -276,7 +235,6 @@ export type Dialect = 'yamd' | 'gfm';
 export function yamdSyntax(dialect: Dialect = 'yamd'): Extension {
   if (dialect === 'gfm') return { text: { [codes.leftSquareBracket]: [wikilink] } };
   return {
-    flow: { [codes.leftCurlyBrace]: attributesFlow },
     text: {
       [codes.leftCurlyBrace]: [attributes],
       [codes.leftSquareBracket]: [wikilink],

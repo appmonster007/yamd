@@ -1,4 +1,4 @@
-/** Study sessions (§6.5): a log of timed sessions, with totals, streaks and a heatmap. */
+/** Study sessions: a log of timed sessions, with totals, streaks and a heatmap. */
 import { addDays, daysBetween } from './cards';
 
 export interface Session {

@@ -65,8 +65,7 @@ function renderCard(ctx: BoardContext, card: KanbanCard, index: number, now: str
   return `<article class="kanban-card${card.done ? ' done' : ''}${overdue ? ' overdue' : ''}" tabindex="0"${drag} data-line="${card.line}" data-index="${index}" data-hash="${hash}"${detailsAttr(ctx, card, interactive)}${card.owner ? ` data-owner="${escapeHtml(card.owner)}"` : ''} data-tags="${escapeHtml(card.tags.join(' '))}" aria-label="${label}"><div class="kanban-card-title">${box}<span class="kanban-card-text" data-title="${titleSource}">${ctx.inline(card.title)}</span>${editButton(interactive)}</div>${meta}${body}</article>`;
 }
 
-/** `:::calendar` is sugar for an implicit database rendered as a calendar (§6.2.1); a card with
- * no `{due=...}` isn't shown (Y606, reported by the linter, not here). */
+/** A calendar shows each card on its `{due=...}` date; a card with no date isn't shown. */
 const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 /**
@@ -172,7 +171,7 @@ export function renderCalendar(ctx: BoardContext, board: CalendarBoard): string 
 }
 
 /** `:::timeline` is a calendar stretched into bars via `{start=...}`/`{due=...}`; headings are
- * optional groups. A card with no `{start=...}` isn't shown (Y606, reported by the linter). */
+ * optional groups. A card with no `{start=...}` isn't shown. */
 export function renderTimeline(ctx: BoardContext, board: TimelineBoard): string {
   const interactive = Boolean(ctx.options.interactive);
   const source = ctx.options.sourcePath ? ` data-source="${escapeHtml(ctx.options.sourcePath)}"` : '';
@@ -268,7 +267,7 @@ export function renderTimeline(ctx: BoardContext, board: TimelineBoard): string 
   return `<div class="kanban-timeline" data-line="${board.line}" data-board="${board.line}"${mode}${source}>${title}<div class="db-timeline${interactive ? ' has-add' : ''}" data-start="${toDate(min)}" data-end="${toDate(max)}">${axis}${rows}</div>${details}${globalAdd}</div>`;
 }
 
-/** `:::gallery` is sugar for an implicit database rendered as a gallery (§6.2.1): each image
+/** A gallery: each image
  * starts a card, and the paragraph(s) following it are its caption. */
 export function renderGallery(ctx: BoardContext, board: GalleryBoard): string {
   const interactive = Boolean(ctx.options.interactive);

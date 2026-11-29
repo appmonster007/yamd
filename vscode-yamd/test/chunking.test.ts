@@ -27,7 +27,7 @@ const root = path.resolve('../examples');
 const walk = (d: string): string[] =>
   readdirSync(d).flatMap((n) => {
     const f = path.join(d, n);
-    return statSync(f).isDirectory() ? walk(f) : f.endsWith('.yamd') ? [f] : [];
+    return statSync(f).isDirectory() ? walk(f) : f.endsWith('.md') ? [f] : [];
   });
 const examples = walk(root).map((f) => ({ name: path.relative(root, f), text: readFileSync(f, 'utf8') }));
 
@@ -105,7 +105,7 @@ describe('chunked parsing matches a full parse', () => {
   });
 
   test('CRLF line endings', () => {
-    const doc = examples.find((e) => e.name.endsWith('tables.yamd'))?.text.replace(/\n/g, '\r\n') ?? '';
+    const doc = examples.find((e) => e.name === path.join('01-writing', 'references.md'))?.text.replace(/\n/g, '\r\n') ?? '';
     same(doc, 'crlf tables');
   });
 });
@@ -142,7 +142,7 @@ describe('what is not split', () => {
 });
 
 describe('warming large documents', () => {
-  const base = examples.find((e) => e.name === 'getting-started.yamd')?.text.replace(/^---\n[\s\S]*?\n---\n/, '').replace(/^::toc.*$/m, '') ?? '';
+  const base = examples.find((e) => e.name === 'getting-started.md')?.text.replace(/^---\n[\s\S]*?\n---\n/, '').replace(/^::toc.*$/m, '') ?? '';
   const large = (tag: string) => Array.from({ length: 60 }, (_, i) => `${base}\n\nSection ${tag} ${i}\n`).join('\n\n');
 
 

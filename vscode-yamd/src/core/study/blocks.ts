@@ -1,5 +1,5 @@
 /**
- * Study-aid blocks (§6.3): `:::definition`, `:::theorem` and friends. They are numbered per kind,
+ * Study-aid blocks: `> [!definition]`, `> [!theorem]` and friends (`:::definition` internally). They are numbered per kind,
  * can be cross-referenced, and can be collected from every note into a cheat sheet.
  */
 
