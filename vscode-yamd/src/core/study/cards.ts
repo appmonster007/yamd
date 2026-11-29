@@ -17,6 +17,8 @@ export interface Card {
   path: string;
   /** The note's `course` front matter, if any. */
   course?: string;
+  /** The note's tags, from its front matter and its text. */
+  tags?: string[];
 }
 
 // ---- Scheduling ----

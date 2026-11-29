@@ -43,6 +43,17 @@
         "icon": "$(play)"
       },
       {
+        "command": "yamd.browseCards",
+        "title": "Browse Flashcards",
+        "category": "YAMD",
+        "icon": "$(list-flat)"
+      },
+      {
+        "command": "yamd.reviewNoteCards",
+        "title": "Review Flashcards in This Note",
+        "category": "YAMD"
+      },
+      {
         "command": "yamd.openDashboard",
         "title": "Open Study Dashboard",
         "category": "YAMD",
@@ -529,6 +540,11 @@
       "view/title": [
         {
           "command": "yamd.reviewCards",
+          "when": "view == yamd.cards",
+          "group": "navigation"
+        },
+        {
+          "command": "yamd.browseCards",
           "when": "view == yamd.cards",
           "group": "navigation"
         },

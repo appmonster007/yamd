@@ -11,3 +11,21 @@ button:focus-visible { outline: 1px solid var(--vscode-focusBorder); }
 .grade small { opacity: 0.75; } .grade.again { border-color: var(--vscode-errorForeground); } .grade.good { border-color: var(--vscode-charts-green); }
 kbd { font-size: 0.7rem; opacity: 0.6; margin-left: 0.4rem; } .grade kbd { margin: 0; }
 .finished { text-align: center; margin-top: 4rem; }
+.toolbar { display: flex; align-items: center; gap: 0.25rem; margin-bottom: 1rem; border-bottom: 1px solid color-mix(in srgb, var(--vscode-foreground) 15%, transparent); }
+.toolbar .tab { background: none; border: 0; border-bottom: 2px solid transparent; border-radius: 0; padding: 0.4rem 0.8rem; color: var(--vscode-foreground); opacity: 0.75; }
+.toolbar .tab.active { opacity: 1; border-bottom-color: var(--vscode-focusBorder); }
+.spacer { flex: 1; }
+.summary { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 1rem; font-size: 0.9rem; margin-bottom: 0.75rem; }
+.summary button[disabled] { opacity: 0.5; cursor: default; }
+.filter { width: 100%; box-sizing: border-box; padding: 0.35rem 0.5rem; margin-bottom: 0.75rem; font: inherit; color: var(--vscode-input-foreground); background: var(--vscode-input-background); border: 1px solid var(--vscode-input-border, transparent); border-radius: 3px; }
+.browse { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.browse th { text-align: left; font-weight: 600; opacity: 0.8; padding: 0.3rem 0.5rem; border-bottom: 1px solid color-mix(in srgb, var(--vscode-foreground) 20%, transparent); }
+.browse td { padding: 0.35rem 0.5rem; vertical-align: top; border-bottom: 1px solid color-mix(in srgb, var(--vscode-foreground) 8%, transparent); white-space: nowrap; }
+.browse td.q { white-space: normal; width: 50%; }
+.browse td.q p { margin: 0; }
+.status { font-size: 0.75rem; padding: 0.05rem 0.4rem; border-radius: 8px; background: color-mix(in srgb, var(--vscode-foreground) 12%, transparent); }
+.status.due { background: color-mix(in srgb, var(--vscode-errorForeground) 25%, transparent); }
+.status.new { background: color-mix(in srgb, var(--vscode-charts-blue) 25%, transparent); }
+.shared { display: inline-block; margin-left: 0.4rem; font-size: 0.72rem; color: var(--vscode-editorWarning-foreground); cursor: help; }
+.empty { opacity: 0.7; }
+@media (max-width: 560px) { .browse th:nth-child(n+5), .browse td:nth-child(n+5) { display: none; } }

@@ -53,6 +53,7 @@ export const MENU: MenuGroup[] = [
     items: [
       { label: '$(sparkle) Study this note', description: 'make review cards from its callouts', command: 'yamd.studyThisNote' },
       { label: '$(play) Review cards', command: 'yamd.reviewCards' },
+      { label: '$(list-flat) Browse cards', command: 'yamd.browseCards' },
       { label: '$(graph) Study dashboard', command: 'yamd.openDashboard' },
       { label: '$(watch) Start study timer', command: 'yamd.startStudyTimer' },
     ],

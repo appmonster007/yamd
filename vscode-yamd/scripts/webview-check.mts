@@ -24,18 +24,18 @@ function widget(file: string, id: string, today: string): string {
 }
 
 /** Runs `body` (which may use `check`, `posts`, `show`, `sleep`) against a page showing `html`; returns the checks. */
-function run(name: string, html: string, body: string): { name: string; ok: boolean; detail: string }[] {
+function run(name: string, html: string, body: string, panelScript = script, showMessage?: unknown): { name: string; ok: boolean; detail: string }[] {
   const file = path.join(tmp, `${name}.html`);
   writeFileSync(
     file,
     `<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;padding:20px;width:1100px}${css}</style></head><body class="vscode-dark"><div id="root"></div>
 <script>window.__posts=[];window.acquireVsCodeApi=()=>({postMessage(m){window.__posts.push(m)},getState(){return undefined},setState(){}});</script>
-<script>${script}</script>
+<script>${panelScript}</script>
 <script>
 const results=[];const sleep=(ms)=>new Promise(r=>setTimeout(r,ms));
 const check=(n,c,d)=>results.push({name:n,ok:!!c,detail:c?'':String(d??'')});
 const posts=()=>window.__posts.splice(0);
-const show=async()=>{window.postMessage({type:'update',html:${JSON.stringify(html)},full:true},'*');await sleep(60)};
+const show=async(m)=>{window.postMessage(m??${JSON.stringify(showMessage ?? { type: 'update', html, full: true })},'*');await sleep(60)};
 const $=(s,r=document)=>r.querySelector(s);const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const drag=(el,type,opts={})=>el.dispatchEvent(new DragEvent(type,{bubbles:true,cancelable:true,dataTransfer:new DataTransfer(),...opts}));
 (async()=>{try{await show();${body}}catch(e){check('script ran to the end',false,e&&e.stack||e)}const out=document.createElement('pre');out.id='result';out.textContent=JSON.stringify(results);document.body.append(out)})();
@@ -199,6 +199,54 @@ all.push(...run('gallery', widget('02-widgets/gallery.md', 'sketches', '2026-11-
   const q = posts().filter(m => m.type === 'boardEdit');
   check('adding an image posts the path and caption', q.length === 1 && q[0].op === 'add' && q[0].args.image === 'new.png' && q[0].args.caption === 'New', JSON.stringify(q));
 `));
+
+// The flashcard view: Review and Browse tabs.
+const reviewScript = readFileSync(path.join(root, 'dist', 'review.js'), 'utf8').replace(/<\/script/gi, '<\\/script');
+const base = { scope: 'All notes', counts: { due: 1, fresh: 1, later: 1 } };
+const intervals = { again: 0, hard: 3, good: 6, easy: 8 };
+const items = [
+  { key: '/ws#a', front: '<p>Capital of Australia?</p>', back: '<p>Canberra</p>', intervals, path: '/ws/geo.md', line: 3, title: 'geo' },
+  { key: '/ws#b', front: '<p>Longest river?</p>', back: '<p>The Nile</p>', intervals, path: '/ws/geo.md', line: 7, title: 'geo' },
+];
+const rows = [
+  { key: '/ws#a', front: '<p>Capital of Australia?</p>', path: '/ws/geo.md', line: 3, title: 'geo', status: 'due', due: '2026-11-01', interval: 3, ease: 2.5, lapses: 0, shared: false },
+  { key: '/ws#b', front: '<p>Longest river?</p>', path: '/ws/geo.md', line: 7, title: 'geo', status: 'new', shared: true },
+  { key: '/ws#c', front: '<p>Tallest mountain?</p>', path: '/ws/peaks.md', line: 1, title: 'peaks', status: 'later', due: '2026-12-01', interval: 9, ease: 2.6, lapses: 1, shared: false },
+];
+all.push(...run('review', '', `
+  check('the view asks for its data when it loads', posts().some(m => m.type === 'ready'));
+  check('the first card shows its question, not the answer', $('.card-face').textContent.includes('Capital of Australia') && !$('#root').textContent.includes('Canberra'));
+  check('the scope is shown', $('[data-scope]').textContent.includes('All notes'));
+  document.dispatchEvent(new KeyboardEvent('keydown', {key: ' ', bubbles: true}));
+  await sleep(20);
+  check('Space shows the answer and the grades', $('#root').textContent.includes('Canberra') && $$('[data-grade]').length === 4);
+  document.dispatchEvent(new KeyboardEvent('keydown', {key: '3', bubbles: true}));
+  await sleep(20);
+  let p = posts();
+  check('3 grades the card good by its key', p.length === 1 && p[0].type === 'grade' && p[0].key === '/ws#a' && p[0].grade === 'good', JSON.stringify(p));
+  check('the next card comes up', $('.card-face').textContent.includes('Longest river'));
+  $('[data-open]').click();
+  p = posts();
+  check('the note link opens the card in its note', p.length === 1 && p[0].type === 'open' && p[0].path === '/ws/geo.md' && p[0].line === 7, JSON.stringify(p));
+  $('[data-mode="browse"]').click();
+  p = posts();
+  check('the Browse tab asks for browse mode', p.length === 1 && p[0].type === 'mode' && p[0].mode === 'browse', JSON.stringify(p));
+  $('[data-scope]').click();
+  check('the scope button asks to change scope', posts().some(m => m.type === 'scope'));
+  await show(${JSON.stringify({ type: 'browse', mode: 'browse', ...base, rows })});
+  check('Browse lists every card with its status', $$('.browse tbody tr').length === 3 && $('.browse tbody tr').textContent.includes('Due'));
+  check('a shared schedule is flagged', $$('.shared').length === 1);
+  const filter = $('.filter');
+  filter.value = 'peaks'; filter.dispatchEvent(new Event('input', {bubbles: true}));
+  await sleep(20);
+  check('the filter matches the note name', $$('.browse tbody tr').length === 1, $$('.browse tbody tr').length);
+  check('the filter keeps focus while typing', document.activeElement && document.activeElement.classList.contains('filter'));
+  $('.summary [data-mode="review"]').click();
+  p = posts();
+  check('Review from Browse asks for review mode', p.length === 1 && p[0].mode === 'review', JSON.stringify(p));
+  await show(${JSON.stringify({ type: 'review', mode: 'review', ...base, counts: { due: 0, fresh: 0, later: 2 }, items: [] })});
+  check('an empty queue says so and offers Browse', $('#root').textContent.includes('Nothing to study') && $('.finished [data-mode="browse"]'));
+`, reviewScript, { type: 'review', mode: 'review', ...base, items }));
 
 let failed = 0;
 for (const r of all) {

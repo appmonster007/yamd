@@ -16,9 +16,11 @@ function workspaceRoot(): vscode.Uri | undefined {
   return (active && vscode.workspace.getWorkspaceFolder(active)?.uri) ?? vscode.workspace.workspaceFolders?.[0]?.uri;
 }
 
-/** Study data lives in `.yamd/` at the workspace root, so it can be committed and shared. */
-export async function readData(name: string): Promise<string | undefined> {
-  const root = workspaceRoot();
+/**
+ * Study data lives in `.yamd/` at the root of a workspace folder, so it can be committed and
+ * shared. `root` picks the folder; by default it is the active note's folder.
+ */
+export async function readData(name: string, root = workspaceRoot()): Promise<string | undefined> {
   if (!root) return undefined;
   try {
     return dec.decode(await vscode.workspace.fs.readFile(vscode.Uri.joinPath(root, '.yamd', name)));
@@ -27,8 +29,7 @@ export async function readData(name: string): Promise<string | undefined> {
   }
 }
 
-export async function writeData(name: string, text: string): Promise<void> {
-  const root = workspaceRoot();
+export async function writeData(name: string, text: string, root = workspaceRoot()): Promise<void> {
   if (!root) return;
   const dir = vscode.Uri.joinPath(root, '.yamd');
   await vscode.workspace.fs.createDirectory(dir);
@@ -52,13 +53,15 @@ export function requireFolder(): vscode.Uri | undefined {
 
 const CARD_HINT = /\[!card\]/i;
 
-/** Every card in the workspace's notes. Only notes that mention cards are scanned. */
+/** Every card in the workspace's notes, with its note's tags. Only notes that mention cards are scanned. */
 export function collectCards(index: StudyIndex): Card[] {
   const cards: Card[] = [];
+  const tags = new Map(index.store.summaries().map((s) => [s.path, s.tags]));
   for (const path of index.store.paths().sort()) {
     const text = index.store.read(path);
     if (!text || !CARD_HINT.test(text)) continue;
-    cards.push(...extractCardsMd(text, path));
+    const noteTags = tags.get(path) ?? [];
+    cards.push(...extractCardsMd(text, path).map((c) => (noteTags.length ? { ...c, tags: noteTags } : c)));
   }
   return cards;
 }

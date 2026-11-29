@@ -58,3 +58,13 @@ test('N005: an equation target that is not under an equation', () => {
   assert.equal(n5('```math\nx\n```\n\n^eq-a'), 0);
   assert.equal(n5('```js\nx\n```\n\n^eq-a'), 1);
 });
+
+test('C003: two cards in a note with the same question, with a fix that adds an id', () => {
+  const lines = ['> [!card] Capital of France?', '> Paris', '', '> [!card] Capital of France?', '> Still Paris'];
+  const [p] = checkNote(lines, { exists: () => true }).filter((x) => x.code === 'C003');
+  assert.equal(p?.line, 3);
+  assert.equal(p?.fix?.text, '> [!card] Capital of France? ^card-4');
+  const fixed = [...lines];
+  fixed[3] = p!.fix!.text;
+  assert.equal(checkNote(fixed, { exists: () => true }).filter((x) => x.code === 'C003').length, 0);
+});

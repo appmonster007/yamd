@@ -5,18 +5,18 @@ import { parse } from '../core/markdown';
 import { collectDeadlines, groupDeadlines } from '../core/study/deadlines';
 import type { Deadline } from '../core/study/deadlines';
 import { reminderMessage, shouldRemind } from '../core/study/reminders';
-import { buildQueue, parseSchedule } from '../core/study/cards';
+import { deckQueue } from '../core/study/deck';
 import { STUDY_TEMPLATES } from '../core/study/templates';
-import { pruneSchedule } from '../core/study/cards';
-import { stringifySchedule } from '../core/study/cards';
+import { extractCardsMd } from '../core/study/calloutCards';
 import { chooseFolder, createNote } from '../extension/shared/files';
 import type { DashboardPanel } from './dashboard';
 import type { ReviewPanel } from './review';
-import { loadSchedule } from './review';
+import { scopeFromArg } from './review';
+import { loadDeck, pruneDeck } from './deckStore';
 import type { StudyIndex } from './studyIndex';
 import type { StudyTimer } from './timer';
 import { TimerView } from './timerView';
-import { collectCards, openAt, requireFolder, todayIso, writeData } from './workspace';
+import { openAt, requireFolder, todayIso } from './workspace';
 
 async function newStudyNote(clicked?: vscode.Uri): Promise<void> {
   const pick = await vscode.window.showQuickPick(
@@ -95,9 +95,8 @@ async function remind(context: vscode.ExtensionContext, index: StudyIndex): Prom
   const today = todayIso();
   if (!shouldRemind(context.workspaceState.get<string>('yamd.reminded'), today)) return;
   await index.whenReady();
-  const schedule = await loadSchedule();
-  const cards = collectCards(index);
-  const queue = buildQueue(cards, schedule, today, 0);
+  const deck = await loadDeck(index);
+  const queue = deckQueue(deck.cards, deck.schedule, today, 0, { kind: 'all' });
   const items: Deadline[] = [];
   for (const s of index.store.summaries()) {
     const text = index.store.read(s.path);
@@ -113,6 +112,22 @@ async function remind(context: vscode.ExtensionContext, index: StudyIndex): Prom
   else if (choice === 'Show Deadlines') void vscode.commands.executeCommand('yamd.deadlines.focus');
 }
 
+/** "Review 5 cards · Browse" above the first card in a note. */
+class CardLens implements vscode.CodeLensProvider {
+  provideCodeLenses(doc: vscode.TextDocument): vscode.CodeLens[] {
+    if (doc.uri.scheme !== 'file' || !/\[!card\]/i.test(doc.getText())) return [];
+    const cards = extractCardsMd(doc.getText(), doc.uri.fsPath);
+    const first = cards[0];
+    if (!first) return [];
+    const range = new vscode.Range(first.line, 0, first.line, 0);
+    const scope = { kind: 'note', path: doc.uri.fsPath };
+    return [
+      new vscode.CodeLens(range, { title: `$(mortar-board) Review ${cards.length} card${cards.length === 1 ? '' : 's'} in this note`, command: 'yamd.reviewCards', arguments: [scope] }),
+      new vscode.CodeLens(range, { title: 'Browse', command: 'yamd.browseCards', arguments: [scope] }),
+    ];
+  }
+}
+
 export function registerStudy(context: vscode.ExtensionContext, index: StudyIndex, review: ReviewPanel, dashboard: DashboardPanel, timer: StudyTimer): void {
   const deadlines = new DeadlinesView(index);
   setTimeout(() => void remind(context, index), 4000);
@@ -122,8 +137,14 @@ export function registerStudy(context: vscode.ExtensionContext, index: StudyInde
     timerView,
     vscode.window.registerWebviewViewProvider('yamd.timer', timerView),
     vscode.window.registerTreeDataProvider('yamd.deadlines', deadlines),
+    vscode.languages.registerCodeLensProvider({ language: 'markdown', scheme: 'file' }, new CardLens()),
     vscode.commands.registerCommand('yamd.openAt', (file: string, line: number) => openAt(file, line)),
-    vscode.commands.registerCommand('yamd.reviewCards', (course?: unknown) => review.show(typeof course === 'string' && course ? course : undefined)),
+    vscode.commands.registerCommand('yamd.reviewCards', (scope?: unknown) => review.show(scopeFromArg(scope), 'review')),
+    vscode.commands.registerCommand('yamd.browseCards', (scope?: unknown) => review.show(scopeFromArg(scope), 'browse')),
+    vscode.commands.registerCommand('yamd.reviewNoteCards', (uri?: unknown) => {
+      const target = uri instanceof vscode.Uri ? uri : vscode.window.activeTextEditor?.document.uri;
+      return review.show(target ? { kind: 'note', path: target.fsPath } : undefined, 'review');
+    }),
     vscode.commands.registerCommand('yamd.openDashboard', () => dashboard.show()),
     vscode.commands.registerCommand('yamd.startStudyTimer', async () => {
       const list = courses(index);
@@ -137,13 +158,8 @@ export function registerStudy(context: vscode.ExtensionContext, index: StudyInde
     vscode.commands.registerCommand('yamd.newStudyNote', (uri?: vscode.Uri) => newStudyNote(uri)),
     vscode.commands.registerCommand('yamd.pruneCards', async () => {
       if (!requireFolder()) return;
-      await index.whenReady();
-      const live = new Set(collectCards(index).map((c) => c.id));
-      const schedule = await loadSchedule();
-      const before = Object.keys(schedule.cards).length;
-      const kept = pruneSchedule(schedule, live);
-      await writeData('srs.json', stringifySchedule(kept));
-      void vscode.window.showInformationMessage(`YAMD: Removed the schedule of ${before - Object.keys(kept.cards).length} deleted cards.`);
+      const removed = await pruneDeck(index);
+      void vscode.window.showInformationMessage(`YAMD: Removed the schedule of ${removed} deleted card${removed === 1 ? '' : 's'}.`);
     }),
   );
 }

@@ -24,6 +24,9 @@ YAMD stops being a separate language: notes are plain Markdown, and the extensio
 - Export HTML, slides, a single Markdown file (images and query results inlined) and one widget as HTML.
 
 ### Study
+- The flashcard view has a **Review** and a **Browse** tab. Review a note, a folder, a course, a tag or every note (a link above a note's first card reviews that note), and browse every card with its status, next review, interval and ease.
+- Each workspace folder keeps its own `.yamd/srs.json`. Before, grades were saved to the folder of whichever note was open. Schedules saved in the wrong folder by the old behaviour are still found, and move to the right folder when the card is next graded.
+- Check This Note (C003) reports two cards in a note that ask the same question, which would share one schedule, and offers to add an `^id`.
 - Flashcards from `> [!card]` callouts with spaced repetition, Study This Note, deadlines, dashboard, timer, once-a-day reminders.
 
 ### Reliability

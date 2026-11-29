@@ -109,7 +109,7 @@ SELECT id, title, owner FROM bugs WHERE status = 'open';
 
 ### Study
 
-- Flashcards are callouts: `> [!card] Question?` with the answer in the body, reviewed with SM-2 spaced repetition (the schedule is `.yamd/srs.json`).
+- Flashcards are callouts: `> [!card] Question?` with the answer in the body, reviewed with SM-2 spaced repetition. The flashcard view reviews or browses one note, a folder, a course, a tag or every note; each workspace folder keeps its schedule in its own `.yamd/srs.json`.
 - **Study This Note** turns a note's definitions, theorems, lemmas and questions into cards in a generated `cards` region.
 - Tasks with `{due=…}` become deadlines; a once-a-day reminder lists cards due and deadlines today or overdue.
 - A dashboard, a study timer, and **New Study Note** templates (lecture, lab report, exam prep, reading note).
@@ -132,7 +132,7 @@ SELECT id, title, owner FROM bugs WHERE status = 'open';
 | Code | Problem |
 |---|---|
 | W001–W008 | duplicate or invalid widget ids, unclosed blocks, incomplete query headers, calendar and timeline items with a missing or invalid date |
-| C001–C002 | callout problems, such as a missing blank line after one |
+| C001–C003 | callout problems, such as a missing blank line after one, or two cards asking the same question |
 | M001–M003 | unknown, unclosed or stray `yamd:` markers |
 | Q001–Q004 | query problems |
 | N001 | an image that does not exist |
@@ -211,7 +211,7 @@ All commands are in the Command Palette under **YAMD**, and **YAMD: Menu** group
 | Writing | Insert Callout, Insert Figure Table or Equation, Insert Citation, Go to Reference Target, Build, Accept / Reject Changes |
 | Data | Insert Query, Run Query, Run All Queries in This Note, Open Query Data File in Its Editor, Open Query Source in SQL Client, Open in SQLite Editor, Open in CSV Editor, Query CSV with RBQL |
 | Audio | Record Audio and Add Link, Transcribe Audio |
-| Study | Study This Note, Review Cards, Open Dashboard, Start / Pause / Stop Study Timer, New Study Note, Prune Cards |
+| Study | Study This Note, Review Flashcards, Browse Flashcards, Review Flashcards in This Note, Open Dashboard, Start / Pause / Stop Study Timer, New Study Note, Prune Cards |
 | Share | Export HTML, Export PDF (print page), Export Slides, Export as Single Markdown File, Export Widget as HTML |
 | Check | Check This Note |
 | Linked notes | Show Backlinks, Show Note Graph, Show Tags, Open Daily Note (through Foam) |

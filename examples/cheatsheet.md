@@ -30,7 +30,7 @@ Types: `note` `tip` `warning` `danger`; study blocks `definition` `theorem` `lem
 > Canberra.
 ````
 
-Add `^id` to the question to keep its schedule through edits. Run **Review Cards**.
+Add `^id` to the question to keep its schedule through edits. Run **Review Flashcards** and pick this note, its folder, a course, a tag or all notes; **Browse Flashcards** lists every card with its next review. Each project keeps its schedule in its own `.yamd/srs.json`.
 
 ### Review marks
 

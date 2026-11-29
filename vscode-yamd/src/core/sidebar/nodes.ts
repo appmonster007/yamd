@@ -4,8 +4,9 @@
  */
 import { scanCallouts, typeLabel } from '../build/callouts';
 import { collectTargets } from '../build/refs';
-import { buildQueue } from '../study/cards';
-import type { Card, Schedule } from '../study/cards';
+import { deckQueue } from '../study/deck';
+import type { DeckCard, Scope } from '../study/deck';
+import type { Schedule } from '../study/cards';
 import { formatMinutes } from '../study/studylog';
 import type { DashboardData } from '../study/dashboard';
 import { scanWidgets } from '../widgets/fences';
@@ -25,8 +26,8 @@ export interface SidebarNode {
   path?: string;
   /** The widget block starting at `line` should open in its panel. */
   widget?: boolean;
-  /** Arguments for the review command (a course name). */
-  review?: string;
+  /** The cards the flashcard view opens on when this node is clicked. */
+  review?: Scope;
   /** An unlinked mention: where it is and what to link it to. */
   mention?: { path: string; line: number; col: number; length: number; target: string; text: string };
   children?: SidebarNode[];
@@ -130,26 +131,29 @@ export function dataFileNodes(notes: { path: string; lines: string[] }[], resolv
     }));
 }
 
-/** Cards due, new and later, then the same by course. */
-export function cardNodes(cards: Card[], schedule: Schedule, today: string, newLimit: number): SidebarNode[] {
+/** Cards due, new and later; then the open note's, and the same by course and by tag. */
+export function cardNodes(cards: DeckCard[], schedule: Schedule, today: string, newLimit: number, activeNote?: string): SidebarNode[] {
   if (!cards.length) return [];
-  const all = buildQueue(cards, schedule, today, newLimit);
+  const all: Scope = { kind: 'all' };
+  const q = deckQueue(cards, schedule, today, newLimit, all);
   const out: SidebarNode[] = [
-    { label: `Due today: ${all.due.length}`, icon: 'bell', review: '' },
-    { label: `New: ${all.fresh.length}`, icon: 'sparkle', review: '' },
-    { label: `Scheduled later: ${all.later}`, icon: 'history' },
+    { label: `Due today: ${q.due.length}`, icon: 'bell', review: all },
+    { label: `New: ${q.fresh.length}`, icon: 'sparkle', review: all },
+    { label: `Scheduled later: ${q.later}`, icon: 'history' },
   ];
-  const courses = [...new Set(cards.map((c) => c.course).filter((c): c is string => !!c))].sort();
-  if (courses.length) {
-    out.push({
-      label: 'By course',
-      icon: 'mortar-board',
-      children: courses.map((course) => {
-        const q = buildQueue(cards, schedule, today, newLimit, course);
-        return { label: course, description: `${q.due.length} due · ${q.fresh.length} new`, icon: 'book', review: course };
-      }),
-    });
+  const summary = (scope: Scope) => {
+    const s = deckQueue(cards, schedule, today, newLimit, scope);
+    return `${s.due.length} due · ${s.fresh.length} new`;
+  };
+  if (activeNote && cards.some((c) => c.path === activeNote)) {
+    const scope: Scope = { kind: 'note', path: activeNote };
+    out.push({ label: 'This note', description: summary(scope), icon: 'file', review: scope });
   }
+  const group = (label: string, icon: string, names: string[], scopeOf: (name: string) => Scope, prefix = '') => {
+    if (names.length) out.push({ label, icon, children: names.map((n) => ({ label: `${prefix}${n}`, description: summary(scopeOf(n)), icon: 'book', review: scopeOf(n) })) });
+  };
+  group('By course', 'mortar-board', [...new Set(cards.map((c) => c.course).filter((c): c is string => !!c))].sort(), (course) => ({ kind: 'course', course }));
+  group('By tag', 'tag', [...new Set(cards.flatMap((c) => c.tags ?? []))].sort(), (tag) => ({ kind: 'tag', tag }), '#');
   return out;
 }
 

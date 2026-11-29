@@ -37,7 +37,7 @@ course: Examples
 | Code | Problem |
 |---|---|
 | W001–W008 | duplicate or invalid widget ids, unclosed blocks, incomplete query headers, calendar and timeline items with a missing or invalid date |
-| C001–C002 | callout problems, such as a missing blank line after one |
+| C001–C003 | callout problems, such as a missing blank line after one, or two cards asking the same question |
 | M001–M003 | unknown, unclosed or stray `yamd:` markers |
 | N001 | an image that does not exist |
 | N002 | a data file or gallery folder that does not exist |

@@ -9,6 +9,7 @@ import { calloutProblems, fencedLines } from './callouts';
 import { lintMarkers } from './markers';
 import { collectTargets } from './refs';
 import { parseCitation } from '../citations/bibtex';
+import { extractCardsMd } from '../study/calloutCards';
 
 export interface NoteProblem {
   line: number;
@@ -63,6 +64,7 @@ export function checkNote(lines: string[], ctx: CheckContext): NoteProblem[] {
     }
   });
   equationTargetProblems(lines, fenced, out);
+  duplicateCards(lines, out);
   return out.sort((a, b) => a.line - b.line);
 }
 
@@ -92,6 +94,26 @@ function equationTargetProblems(lines: string[], fenced: Set<number>, out: NoteP
       out.push({ line: i, code: 'N005', message: `"^${m[1]}" is not under an equation. Put it after $$ … $$ or a \`\`\`math block.`, severity: 'warning' });
     }
   });
+}
+
+/** C003: two cards in the note ask the same question, so they would share one review schedule. */
+function duplicateCards(lines: string[], out: NoteProblem[]): void {
+  const first = new Map<string, number>();
+  for (const c of extractCardsMd(lines.join('\n'), '')) {
+    const seen = first.get(c.id);
+    if (seen === undefined) {
+      first.set(c.id, c.line);
+      continue;
+    }
+    const text = lines[c.line] ?? '';
+    out.push({
+      line: c.line,
+      code: 'C003',
+      message: `This card asks the same question as the one on line ${seen + 1}, so they share one review schedule. Give it its own ^id.`,
+      severity: 'warning',
+      fix: { label: 'Add an id', text: `${text.trimEnd()} ^card-${c.line + 1}` },
+    });
+  }
 }
 
 /** Human-readable summary: counts by severity. */
