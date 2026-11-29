@@ -14,6 +14,7 @@ None of these removals change how a 1.2 note reads, builds or exports.
 | [Unknown-directive warning (Y601)](#unknown-directive-warning-y601) | `:::name`, `::name` | Callouts, widgets and `yamd:` markers |
 | [Note resolution and embeds](#note-resolution-and-embeds) | `.yamd`/`.ymd` files, `![[note#Heading]]` | `.md` notes; links and backlinks through Foam |
 | [`yamd` and `ydb` code-block languages](#yamd-and-ydb-code-block-languages) | ` ```yamd `, ` ```ydb ` | ` ```markdown `, ` ```yaml ` |
+| [Planned `.ydb` write layer](#planned-ydb-write-layer) | `add-databases` and the database half of `add-kanban-boards` (never built) | CSV/JSON/SQLite read-only queries, the read-only `view=board`/`view=chart` query views, and companion SQLite/CSV extensions for editing |
 
 ## Cloze cards and quiz mode
 
@@ -137,6 +138,14 @@ This paragraph has the id "intro".
 **Why it went.** Neither file type exists in 1.2.
 
 **Instead:** use ` ```markdown ` and ` ```yaml `.
+
+## Planned `.ydb` write layer
+
+**What it was.** Before the decisions in [yamd-1.2.0-spec.md](../yamd-1.2.0-spec.md) were final, two OpenSpec proposals (`openspec/changes/add-databases`, and the database-board half of `add-kanban-boards`) planned a full writable database layer: `.ydb` as a second, YAML-based database format alongside SQLite, a `::db[ref]` view directive with inline cell editing, an SQL Console with confirmed writes, and drag-and-drop database boards that wrote back through that console's write path.
+
+**Why it went.** None of it was ever implemented — there is no `.ydb` loader, no `DatabaseService`, no SQL Console, and no `Y850`–`Y952` diagnostic in the code. The actual decision (D20, D21, D24, D25, D31) went the other way: `.ydb` is dropped with no migration, data lives in CSV/JSON/SQLite files, query blocks are read-only (`Q001`–`Q004`), and editing a data file is done in a companion extension (SQLite3 Editor, Edit CSV, Rainbow CSV), opened through an alias command. The two proposals were deleted rather than archived, since archiving implies the plan shipped.
+
+**Instead:** a `sql` query block's `view=board` or `view=chart` (D38, `src/core/query/views.ts`) renders rows as a read-only kanban-style board or chart — grouping and visualizing, never editing. To change the data itself, open the file in its companion editor, or run write SQL in a companion SQL extension.
 
 ## Other clean-up
 
