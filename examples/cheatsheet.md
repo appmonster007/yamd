@@ -165,6 +165,19 @@ SELECT id, title FROM bugs WHERE status = 'open';
 
 Sources: CSV, JSON, SQLite. Run Query fills `<!-- yamd:query:open-bugs -->` … `<!-- /yamd:query:open-bugs -->`.
 
+### Write queries
+
+A query block can't write — it auto-runs on preview. A **write query** is a separate `.sql` file instead (never a note block), so it only ever runs when you run it:
+
+````markdown
+```text
+-- source="bugs.csv"
+UPDATE bugs SET status = 'closed' WHERE status = 'open' AND days_open > 14;
+```
+````
+
+**New Write Query** creates one in `.yamd/queries/`. **Run Write Query** (Command Palette, or the file's CodeLens) confirms once per file per session, refuses a file that changed on disk since it was last read, and applies every statement as one transaction.
+
 ### Diagrams
 
 ````markdown
@@ -181,9 +194,11 @@ graph LR; A --> B
 | New note from template | **New Note** |
 | Fill toc, bibliography, references | **Build** |
 | Run queries | **Run Query** / **Run All Queries in This Note** |
+| Change a data file on purpose | **New Write Query** / **Run Write Query** |
 | Make cards from a note | **Study This Note** |
 | Find problems | **Check This Note** |
 | Share | **Export HTML** / **Slides** / **Single Markdown File** / **Widget as HTML** |
 | Voice | **Record Audio and Add Link**, **Transcribe Audio** |
+| Brief an AI coding assistant | **Update AGENTS.md for AI Assistants** (also live as the `yamd_list_features` tool) |
 
 Snippets (type + Tab): `kanban` `callout` `theorem` `card` `toc` `figure`.

@@ -255,7 +255,7 @@ In an untrusted workspace, boards render but can't be edited, queries may only r
 | [04-study](examples/04-study/) | Lecture notes, flashcards, deadlines |
 | [05-export](examples/05-export/) | HTML, PDF and slides |
 | [06-linked-notes](examples/06-linked-notes/) | Wikilinks, backlinks, tags, graph |
-| [07-whats-new](examples/07-whats-new/) | Menu and templates, snippets, card details and filters, gallery picker, query builder, exports, transcription, study this note, check this note |
+| [07-whats-new](examples/07-whats-new/) | Menu and templates, snippets, card details and filters, gallery picker, query builder, exports, transcription, study this note, check this note, write queries, AI-assistant discovery |
 
 ## Limits and what is not tested
 
@@ -283,7 +283,7 @@ To regenerate the screenshots (needs Google Chrome and a built `dist/`):
 cd vscode-yamd && npm run build && node --import tsx scripts/screenshots.mts
 ```
 
-CI (`.github/workflows/ci.yml`) runs typecheck, tests, build and packaging on every push; the integration job is allowed to fail until it has run on a hosted runner. Release notes are in [CHANGELOG.md](CHANGELOG.md), and the specification and decision log are in [yamd-1.2.0-spec.md](yamd-1.2.0-spec.md) with the [plan](yamd-1.2.0-plan.md).
+CI (`.github/workflows/ci.yml`) runs typecheck, tests, build and packaging on every push; the integration job is allowed to fail until it has run on a hosted runner. Release notes are in [CHANGELOG.md](CHANGELOG.md), and the specification and decision log are in [yamd-1.2.0-spec.md](yamd-1.2.0-spec.md).
 
 ## What changed from 0.1
 
