@@ -13,6 +13,7 @@ import { registerBuildCommands } from './build/buildCommands';
 import { registerReviewCommands } from './build/reviewCommands';
 import { registerExportCommands } from './build/exportCommands';
 import { registerQueryCommands } from './query/queryCommands';
+import { registerWriteQueryCommands } from './query/writeQueryCommands';
 import { registerSidebarViews } from './sidebar/views';
 import { registerWidgetDiagnostics } from './widgets/widgetDiagnostics';
 import { registerWidgetPanels } from './widgets/widgetPanel';
@@ -32,6 +33,7 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt(m
   registerWidgetDiagnostics(context);
   registerWidgetPanels(context);
   registerQueryCommands(context);
+  registerWriteQueryCommands(context);
   registerBuildCommands(context);
   registerReviewCommands(context);
   registerExportCommands(context);

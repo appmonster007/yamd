@@ -116,8 +116,23 @@
         "icon": "$(add)"
       },
       {
+        "command": "yamd.newQuery",
+        "title": "New Query",
+        "category": "YAMD"
+      },
+      {
         "command": "yamd.runQuery",
         "title": "Run Query (Write Snapshot)",
+        "category": "YAMD"
+      },
+      {
+        "command": "yamd.newWriteQuery",
+        "title": "New Write Query",
+        "category": "YAMD"
+      },
+      {
+        "command": "yamd.runWriteQuery",
+        "title": "Run Write Query",
         "category": "YAMD"
       },
       {

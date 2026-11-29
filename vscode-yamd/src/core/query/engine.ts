@@ -20,13 +20,13 @@ export interface QueryProblem {
   message: string;
 }
 
-const COUNT_LIMIT = 100_000;
+export const COUNT_LIMIT = 100_000;
 export const MAX_ROWS = 500;
 
-const quote = (name: string) => `"${name.replace(/"/g, '""')}"`;
+export const quote = (name: string) => `"${name.replace(/"/g, '""')}"`;
 
 /** SQL with strings, quoted names and comments blanked out, for checking its keywords. */
-function stripSql(sql: string): string {
+export function stripSql(sql: string): string {
   return sql.replace(/'(?:[^']|'')*'|"(?:[^"]|"")*"|`[^`]*`|\[[^\]]*\]|--[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g, ' ');
 }
 
@@ -155,11 +155,34 @@ export function loadSqlite(SQL: SqlJsStatic, bytes: Uint8Array): Database {
   return db;
 }
 
-type SourceKind = 'csv' | 'json' | 'sqlite';
+export type SourceKind = 'csv' | 'json' | 'sqlite';
 
 export function sourceKind(file: string): SourceKind | undefined {
   if (/\.csv$/i.test(file)) return 'csv';
   if (/\.json$/i.test(file)) return 'json';
   if (/\.(sqlite3?|db3?|sdb|s3db)$/i.test(file)) return 'sqlite';
   return undefined;
+}
+
+/**
+ * One strategy per data-source kind: each loads its bytes into an in-memory, read-only sql.js
+ * database the same way, so a caller never branches on `kind` itself (Strategy pattern). Add a new
+ * data source by adding one entry here and to `sourceKind` above.
+ */
+export interface DataSourceStrategy {
+  readonly kind: SourceKind;
+  /** Loads `bytes` (the file's raw content) from `file` into a fresh, query-ready database. */
+  load(SQL: SqlJsStatic, file: string, bytes: Uint8Array): Database;
+}
+
+const STRATEGIES: Record<SourceKind, DataSourceStrategy> = {
+  csv: { kind: 'csv', load: (SQL, file, bytes) => loadCsv(SQL, file, Buffer.from(bytes).toString('utf8')) },
+  json: { kind: 'json', load: (SQL, file, bytes) => loadJson(SQL, file, Buffer.from(bytes).toString('utf8')) },
+  sqlite: { kind: 'sqlite', load: (SQL, _file, bytes) => loadSqlite(SQL, bytes) },
+};
+
+/** The strategy for `file`'s extension, or undefined when it names no supported data source. */
+export function strategyFor(file: string): DataSourceStrategy | undefined {
+  const kind = sourceKind(file);
+  return kind ? STRATEGIES[kind] : undefined;
 }

@@ -7,6 +7,7 @@ import { parseCsv } from '../src/core/query/csv';
 import { loadCsv, loadJson, loadSqlite, readOnlyProblem, runQuery, sourceKind, tableNameFor } from '../src/core/query/engine';
 import { snapshotLines, writeSnapshot } from '../src/core/query/snapshot';
 import { renderQueryResult } from '../src/core/query/views';
+import { applyWrite, parseWriteHeader, serializeCsv, serializeJson, staleProblem, writeQueryProblem } from '../src/core/query/writeEngine';
 
 let SQL: SqlJsStatic;
 before(async () => {
@@ -77,6 +78,79 @@ describe('query engine', () => {
 
   test('detects the source kind from the file name', () => {
     assert.deepEqual(['a.csv', 'a.JSON', 'a.sqlite', 'a.db', 'a.txt'].map(sourceKind), ['csv', 'json', 'sqlite', 'sqlite', undefined]);
+  });
+});
+
+describe('write queries', () => {
+  test('parses the source= header and splits off the body', () => {
+    const ok = parseWriteHeader('-- source="applications.csv"\nUPDATE applications SET status = \'Closed\';\n');
+    assert.deepEqual('header' in ok && ok.header, { source: 'applications.csv' });
+    assert.equal('header' in ok && ok.body.trim(), "UPDATE applications SET status = 'Closed';");
+
+    const noHeader = parseWriteHeader("UPDATE applications SET status = 'Closed';");
+    assert.ok('problem' in noHeader);
+
+    const noSource = parseWriteHeader('-- id="x"\nUPDATE applications SET status = \'Closed\';');
+    assert.ok('problem' in noSource);
+  });
+
+  test('a plain multi-statement write parses; ATTACH is refused', () => {
+    const db = loadCsv(SQL, 'bugs.csv', CSV);
+    assert.equal(writeQueryProblem(db, "UPDATE bugs SET status = 'closed' WHERE owner = 'Sam'; DELETE FROM bugs WHERE id = 2;"), null);
+    assert.match(writeQueryProblem(db, "ATTACH '/etc/passwd' AS x")?.message ?? '', /ATTACH/);
+    assert.match(writeQueryProblem(db, 'PRAGMA table_info(bugs)')?.message ?? '', /PRAGMA/);
+    assert.ok(writeQueryProblem(db, '')?.message);
+  });
+
+  test('applyWrite commits every statement together, and rolls back together on a later failure', () => {
+    const ok = loadCsv(SQL, 'bugs.csv', CSV);
+    const applied = applyWrite(ok, "UPDATE bugs SET status = 'closed' WHERE id = 1; DELETE FROM bugs WHERE id = 2;");
+    assert.deepEqual(applied, { changes: 2 });
+    assert.deepEqual(runQuery(ok, 'SELECT id, status FROM bugs ORDER BY id').rows, [[1, 'closed'], [3, 'closed']]);
+
+    const failing = loadCsv(SQL, 'bugs.csv', CSV);
+    const result = applyWrite(failing, "UPDATE bugs SET status = 'closed' WHERE id = 1; INSERT INTO missing_table VALUES (1);");
+    assert.ok('problem' in result);
+    assert.deepEqual(runQuery(failing, 'SELECT id, status FROM bugs ORDER BY id').rows, [[1, 'open'], [2, 'open'], [3, 'closed']]);
+  });
+
+  test('a write round-trips through CSV', () => {
+    const db = loadCsv(SQL, 'bugs.csv', CSV);
+    applyWrite(db, "UPDATE bugs SET status = 'closed' WHERE id = 2; DELETE FROM bugs WHERE id = 3;");
+    const text = serializeCsv(db, 'bugs.csv');
+    const reloaded = loadCsv(SQL, 'bugs.csv', text);
+    assert.deepEqual(runQuery(reloaded, 'SELECT id, status FROM bugs ORDER BY id').rows, [[1, 'open'], [2, 'closed']]);
+  });
+
+  test('a write round-trips through a plain JSON array and a wrapped one', () => {
+    const plain = '[{"n":"a","age":3},{"n":"b","age":5}]';
+    const db1 = loadJson(SQL, 'people.json', plain);
+    applyWrite(db1, "UPDATE people SET age = 9 WHERE n = 'a';");
+    const text1 = serializeJson(db1, 'people.json', plain);
+    assert.deepEqual(JSON.parse(text1), [{ n: 'a', age: 9 }, { n: 'b', age: 5 }]);
+
+    const wrapped = '{"meta":{"v":1},"people":[{"n":"a","age":3}]}';
+    const db2 = loadJson(SQL, 'people.json', wrapped);
+    applyWrite(db2, "UPDATE people SET age = 9 WHERE n = 'a';");
+    const text2 = serializeJson(db2, 'people.json', wrapped);
+    assert.deepEqual(JSON.parse(text2), { meta: { v: 1 }, people: [{ n: 'a', age: 9 }] });
+  });
+
+  test('a write survives a sql.js export/reopen round-trip, for the atomic SQLite write-back', () => {
+    const src = new SQL.Database();
+    src.run('CREATE TABLE t (a INTEGER); INSERT INTO t VALUES (1),(2);');
+    // Not loadSqlite(): that sets PRAGMA query_only = ON for the read path and would block this write too.
+    const db = new SQL.Database(src.export());
+    applyWrite(db, 'UPDATE t SET a = 9 WHERE a = 1;');
+    const bytes = db.export();
+    const reopened = loadSqlite(SQL, bytes);
+    assert.deepEqual(runQuery(reopened, 'SELECT a FROM t ORDER BY a').rows, [[2], [9]]);
+  });
+
+  test('the stale-file check refuses a write when the file changed since it was last read', () => {
+    assert.equal(staleProblem('bugs.csv', undefined, 100), null);
+    assert.equal(staleProblem('bugs.csv', 100, 100), null);
+    assert.match(staleProblem('bugs.csv', 100, 200)?.message ?? '', /changed on disk/);
   });
 });
 
