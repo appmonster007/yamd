@@ -6,7 +6,103 @@ title: Cheat sheet
 
 Every item YAMD supports, with the smallest example. All samples sit in code blocks so Build and the checker ignore them. Copy one into a note.
 
-## Widgets
+Part 1 is syntax you type while writing. Part 2 is the bigger features: boards, calendars, timelines, galleries, queries and diagrams.
+
+## Part 1: Writing syntax
+
+### Tasks and deadlines
+
+`- [ ] Hand in report {due=2026-12-01}` becomes a deadline in the dashboard and the daily reminder.
+
+### Callouts
+
+````markdown
+> [!note] Title ^optional-id
+> Body.
+````
+
+Types: `note` `tip` `warning` `danger`; study blocks `definition` `theorem` `lemma` `proof` `example` `question` `remark` `summary` `derivation`; flashcard `card`.
+
+### Flashcards
+
+````markdown
+> [!card] What is the capital of Australia?
+> Canberra.
+````
+
+Add `^id` to the question to keep its schedule through edits. Run **Review Cards**.
+
+### Review marks
+
+````markdown
+Meet on <del>Tuesday</del><ins>Wednesday</ins>. Check <mark>this</mark>.
+````
+
+Accept / Reject at cursor, in a selection, or in the whole note.
+
+### Linked notes (Foam)
+
+````markdown
+[[ideas]]  [[people/ada|Ada]]  [[ideas#Parked]]  #planning
+````
+
+Front matter `aliases: [start]` and `tags: [hub]` also work.
+
+### Cross-references
+
+`^id` on its own line after a figure, table or equation; prefix sets the numbering.
+
+````markdown
+![Architecture](assets/architecture.svg)
+
+^fig-arch
+
+$$ E = mc^2 $$
+
+^eq-energy
+
+See [@fig-arch] and [@eq-energy].   (Build turns these into [Figure 1](#fig-arch) links.)
+````
+
+Prefixes: `fig-`, `tbl-`, `eq-`. A table needs `Table: Caption` above it.
+
+### Citations
+
+````markdown
+---
+bibliography: refs.bib
+citation-style: apa     # apa ieee chicago harvard mla
+---
+
+One key [@lamport1978]; locator [@dean2008, p. 107]; several [@a; @b].
+````
+
+### Generated regions
+
+Between a `yamd:` open and close marker, each on its own line. Build rewrites only the inside.
+
+````markdown
+<!-- yamd:toc depth=3 -->
+<!-- /yamd:toc -->
+
+<!-- yamd:bibliography -->
+<!-- /yamd:bibliography -->
+````
+
+`cards` (Study This Note) and `query:ID` (Run Query) work the same way.
+
+### Export instructions
+
+````markdown
+<!-- yamd:pagebreak -->
+
+<!-- yamd:attrs class=wide width=50% -->
+![A picture](assets/team.svg)
+````
+
+## Part 2: Widgets, data and diagrams
+
+### Widgets
 
 A fenced block: `type id`. Items are list items; `{key=value}`, `#tags` and indented lines belong to the item.
 
@@ -34,7 +130,7 @@ A fenced block: `type id`. Items are list items; `{key=value}`, `#tags` and inde
 
 Kanban: `##` headings are columns. Calendar needs `due=`. Timeline: `##` headings are lanes, items need `start=` and `due=`. Gallery can instead read a folder: `` ```gallery id=photos source="assets/" ``. Open with the link above the block. Filter box: text, `@owner`, `#tag`.
 
-## Queries
+### Queries
 
 ````markdown
 ```sql
@@ -51,103 +147,13 @@ SELECT id, title FROM bugs WHERE status = 'open';
 
 Sources: CSV, JSON, SQLite. Run Query fills `<!-- yamd:query:open-bugs -->` … `<!-- /yamd:query:open-bugs -->`.
 
-## Callouts
-
-````markdown
-> [!note] Title ^optional-id
-> Body.
-````
-
-Types: `note` `tip` `warning` `danger`; study blocks `definition` `theorem` `lemma` `proof` `example` `question` `remark` `summary` `derivation`; flashcard `card`.
-
-## Flashcards
-
-````markdown
-> [!card] What is the capital of Australia?
-> Canberra.
-````
-
-Add `^id` to the question to keep its schedule through edits. Run **Review Cards**.
-
-## Cross-references
-
-`^id` on its own line after a figure, table or equation; prefix sets the numbering.
-
-````markdown
-![Architecture](assets/architecture.svg)
-
-^fig-arch
-
-$$ E = mc^2 $$
-
-^eq-energy
-
-See [@fig-arch] and [@eq-energy].   (Build turns these into [Figure 1](#fig-arch) links.)
-````
-
-Prefixes: `fig-`, `tbl-`, `eq-`. A table needs `Table: Caption` above it.
-
-## Citations
-
-````markdown
----
-bibliography: refs.bib
-citation-style: apa     # apa ieee chicago harvard mla
----
-
-One key [@lamport1978]; locator [@dean2008, p. 107]; several [@a; @b].
-````
-
-## Generated regions
-
-Between a `yamd:` open and close marker, each on its own line. Build rewrites only the inside.
-
-````markdown
-<!-- yamd:toc depth=3 -->
-<!-- /yamd:toc -->
-
-<!-- yamd:bibliography -->
-<!-- /yamd:bibliography -->
-````
-
-`cards` (Study This Note) and `query:ID` (Run Query) work the same way.
-
-## Export instructions
-
-````markdown
-<!-- yamd:pagebreak -->
-
-<!-- yamd:attrs class=wide width=50% -->
-![A picture](assets/team.svg)
-````
-
-## Review marks
-
-````markdown
-Meet on <del>Tuesday</del><ins>Wednesday</ins>. Check <mark>this</mark>.
-````
-
-Accept / Reject at cursor, in a selection, or in the whole note.
-
-## Diagrams
+### Diagrams
 
 ````markdown
 ```mermaid
 graph LR; A --> B
 ```
 ````
-
-## Linked notes (Foam)
-
-````markdown
-[[ideas]]  [[people/ada|Ada]]  [[ideas#Parked]]  #planning
-````
-
-Front matter `aliases: [start]` and `tags: [hub]` also work.
-
-## Tasks and deadlines
-
-`- [ ] Hand in report {due=2026-12-01}` becomes a deadline in the dashboard and the daily reminder.
 
 ## Commands to know
 
