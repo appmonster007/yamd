@@ -131,7 +131,7 @@ SELECT id, title, owner FROM bugs WHERE status = 'open';
 
 | Code | Problem |
 |---|---|
-| W001–W007 | duplicate or invalid widget ids, unclosed blocks, incomplete query headers |
+| W001–W008 | duplicate or invalid widget ids, unclosed blocks, incomplete query headers, calendar and timeline items with a missing or invalid date |
 | C001–C002 | callout problems, such as a missing blank line after one |
 | M001–M003 | unknown, unclosed or stray `yamd:` markers |
 | Q001–Q004 | query problems |

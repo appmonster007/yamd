@@ -40,4 +40,6 @@ YAMD stops being a separate language: notes are plain Markdown, and the extensio
 - Leftover 0.1 syntax that 1.2 notes could no longer reach: cloze cards and quiz mode, the `++`/`==`/`_{}`/`^` emphasis kinds, `[text]{attrs}` spans, `{…}` attribute lines, the `:::html` container, the Y601 unknown-directive warning, `.yamd` note resolution and embeds, and the `yamd`/`ydb` highlight aliases. [docs/removed-in-1.2.md](docs/removed-in-1.2.md) describes each one and what to use instead.
 
 ### Fixed
+- Insert Widget made timeline items with `end=`, which nothing reads, so they showed as one-day bars. Insert Widget, fence completion and the snippets now come from one template table and start with today's date.
+- Check This Note (W008) reports calendar and timeline items that would be hidden: no date, a date that isn't one, or `end=` on a timeline, with a quick fix to `due=`.
 - A note with no title or heading showed as `name.md` in the sidebar and dashboard.

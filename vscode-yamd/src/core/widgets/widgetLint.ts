@@ -8,13 +8,15 @@ import type { Fence, WidgetBlock } from './fences';
 type WidgetSeverity = 'error' | 'warning' | 'hint';
 
 interface WidgetProblem {
-  code: 'W001' | 'W002' | 'W003' | 'W004' | 'W005' | 'W006' | 'W007';
+  code: 'W001' | 'W002' | 'W003' | 'W004' | 'W005' | 'W006' | 'W007' | 'W008';
   severity: WidgetSeverity;
   message: string;
   /** Line the problem is reported on. */
   line: number;
   /** The widget the problem concerns, when it is about one block. */
   startLine: number;
+  /** A text replacement on `line` that fixes the problem. */
+  fix?: { from: string; to: string; title: string };
 }
 
 const QUERY_VIEWS = ['table', 'board', 'chart'] as const;
@@ -34,6 +36,7 @@ export function lintWidgets(lines: string[]): WidgetProblem[] {
       out.push({ code: 'W001', severity: 'error', message: `The id "${w.id}" is already used on line ${(seen.get(w.id) ?? 0) + 1}. Ids must be unique in a note.`, line: at, startLine: at });
     } else seen.set(w.id, at);
     if (w.type === 'sql') queryProblems(w, lines, out);
+    else dateProblems(w, lines, out);
   }
   // A sql block that names an id or view but no source was probably meant to be a widget.
   for (const f of scanFences(lines)) {
@@ -44,6 +47,42 @@ export function lintWidgets(lines: string[]): WidgetProblem[] {
     }
   }
   return out.sort((a, b) => a.line - b.line);
+}
+
+const ITEM = /^ ?[-*+][ \t]+(?:\[[ xX]\][ \t]+)?/;
+const ATTR_BLOCK = /\{([^{}]*=[^{}]*)\}/g;
+const DATE_KEYS = ['due', 'start'];
+
+function isDate(v: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const d = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v);
+}
+
+/**
+ * Items a calendar or timeline would silently leave out: no date, a date that isn't one, or an
+ * end date written as `end=` (only `due=` is read).
+ */
+function dateProblems(w: WidgetBlock, lines: string[], out: WidgetProblem[]): void {
+  for (let line = w.bodyStartLine; line <= w.bodyEndLine; line++) {
+    const text = lines[line] ?? '';
+    if (!ITEM.test(text)) continue;
+    const attrs: Record<string, string> = {};
+    for (const m of text.matchAll(ATTR_BLOCK)) Object.assign(attrs, parseAttributes(m[1] as string).attrs);
+    const at = { line, startLine: w.startLine };
+    for (const key of DATE_KEYS) {
+      const v = attrs[key];
+      if (v !== undefined && !isDate(v)) out.push({ code: 'W008', severity: 'warning', message: `"${v}" is not a date. Write ${key}=YYYY-MM-DD.`, ...at });
+    }
+    if (w.type === 'timeline' && attrs['end'] !== undefined && attrs['due'] === undefined) {
+      out.push({ code: 'W008', severity: 'warning', message: 'A timeline reads its end date from due=, not end=.', ...at, fix: { from: 'end=', to: 'due=', title: 'Change end= to due=' } });
+    }
+    if (w.type === 'calendar' && attrs['due'] === undefined) {
+      out.push({ code: 'W008', severity: 'warning', message: 'This event has no due= date, so the calendar does not show it.', ...at });
+    } else if (w.type === 'timeline' && attrs['start'] === undefined) {
+      out.push({ code: 'W008', severity: 'warning', message: 'This item has no start= date, so the timeline does not show it.', ...at });
+    }
+  }
 }
 
 function queryProblems(w: WidgetBlock, lines: string[], out: WidgetProblem[]): void {
@@ -100,16 +139,3 @@ export function setIdChange(lines: string[], w: Fence, id: string): LineChange {
   return { line: w.startLine, text: `${prefix}${ticks}${type} id=${id}${bareId ? ` ${bareId}` : ''}` };
 }
 
-export const WIDGET_TEMPLATES: Record<string, string> = {
-  kanban: '```kanban {id}\n## Todo\n- [ ] First task\n\n## Doing\n\n## Done\n```',
-  calendar: '```calendar {id}\n- [ ] Event {due=YYYY-MM-DD}\n```',
-  timeline: '```timeline {id}\n## Phase 1\n- [ ] Task {start=YYYY-MM-DD end=YYYY-MM-DD}\n```',
-  gallery: '```gallery {id}\n- ![Caption](path/to/image.png)\n```',
-  sql: '```sql\n-- id="{id}" source="data.csv" view="table"\nSELECT * FROM data;\n```',
-};
-
-/** The text to insert for a new widget of `type`, with a free id. */
-export function widgetTemplate(type: string, taken: Iterable<string>): string {
-  const id = suggestId(type, taken);
-  return (WIDGET_TEMPLATES[type] ?? '').replace('{id}', type === 'sql' ? id : id);
-}

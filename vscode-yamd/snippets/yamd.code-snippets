@@ -1,7 +1,7 @@
 {
   "Kanban board": { "prefix": "kanban", "description": "A board with three columns", "body": ["```kanban ${1:board}", "## ${2:Todo}", "- [ ] ${3:First card}", "", "## ${4:Doing}", "", "## ${5:Done}", "```", "$0"] },
-  "Calendar": { "prefix": "calendar", "description": "A calendar of events", "body": ["```calendar ${1:plan}", "- [ ] ${2:Event} {due=${3:2026-01-01}}", "```", "$0"] },
-  "Timeline": { "prefix": "timeline", "description": "A timeline with lanes", "body": ["```timeline ${1:roadmap}", "## ${2:Lane}", "- [ ] ${3:Item} {start=${4:2026-01-01} due=${5:2026-02-01}}", "```", "$0"] },
+  "Calendar": { "prefix": "calendar", "description": "A calendar of events", "body": ["```calendar ${1:plan}", "- [ ] ${2:Event} {due=${3:$CURRENT_YEAR-$CURRENT_MONTH-$CURRENT_DATE}}", "```", "$0"] },
+  "Timeline": { "prefix": "timeline", "description": "A timeline with lanes", "body": ["```timeline ${1:roadmap}", "## ${2:Lane}", "- [ ] ${3:Item} {start=${4:$CURRENT_YEAR-$CURRENT_MONTH-$CURRENT_DATE} due=${5:$CURRENT_YEAR-$CURRENT_MONTH-$CURRENT_DATE}}", "```", "$0"] },
   "Gallery": { "prefix": "gallery", "description": "A grid of images", "body": ["```gallery ${1:photos}", "- ![${2:Caption}](${3:image.png})", "```", "$0"] },
   "Query": { "prefix": ["query", "sql"], "description": "A read-only SQL query over a data file", "body": ["```sql", "-- id=\"${1:query}\" source=\"${2:data.csv}\" view=\"${3|table,board,chart|}\"", "SELECT ${4:*} FROM ${5:data};", "```", "$0"] },
   "Callout": { "prefix": "callout", "description": "A callout", "body": ["> [!${1|note,tip,important,warning,caution,danger|}] ${2:Title}", "> $0"] },
