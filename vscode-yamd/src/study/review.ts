@@ -1,8 +1,8 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { parse, render } from '../core/markdown';
 import type { Card, Grade, Schedule } from '../core/study/cards';
 import { buildQueue, parseSchedule, previewIntervals, pruneSchedule, review, stringifySchedule } from '../core/study/cards';
+import { cardSideHtml } from '../core/study/cardHtml';
 import { nonce } from '../extension/shared/webviewShell';
 import { highlight, renderMath } from '../extension/shared/richLoader';
 import type { StudyIndex } from './studyIndex';
@@ -57,8 +57,7 @@ export class ReviewPanel implements vscode.Disposable {
   }
 
   private item(c: Card, today: string) {
-    // Card text is plain Markdown: a newline is a space and no YAMD-only syntax applies.
-    const html = (src: string) => render(parse(src, 'gfm'), { highlight, renderMath, softBreaks: 'newline' });
+    const html = (src: string) => cardSideHtml(src, { highlight, renderMath });
     return {
       id: c.id,
       front: html(c.front),

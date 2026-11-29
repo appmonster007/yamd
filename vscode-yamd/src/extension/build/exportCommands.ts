@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { parse } from '../../core/markdown';
 import { buildNote } from '../../core/build/build';
-import { finalizeHtml, prepareExport, renderWidgets } from '../../core/export/prepare';
+import { finalizeHtml, prepareExport, renderCards, renderWidgets } from '../../core/export/prepare';
 import { scanWidgets } from '../../core/widgets/fences';
 import { renderQueryResult } from '../../core/query/views';
 import { errorBox } from '../../core/query/views';
@@ -45,6 +45,7 @@ async function exportNote(context: vscode.ExtensionContext, kind: Kind): Promise
     if (w.type === 'gallery' && w.attrs['source'] && w.body.every((l) => l.trim() === '')) w.body = folderImages(doc, w.attrs['source']);
   }
   const blocks = renderWidgets(prepared.widgets, { highlight, renderMath });
+  for (const [line, html] of renderCards(prepared.cards, { highlight, renderMath })) blocks.set(line, html);
   for (const w of scanWidgets(built)) {
     if (w.type !== 'sql' || !w.closed) continue;
     const outcome = await runBlockQuery(doc, { ...w, bodyStartLine: w.bodyStartLine, bodyEndLine: w.bodyEndLine });

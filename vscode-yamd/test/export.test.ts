@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { parse, render } from '../src/core/markdown';
-import { finalizeHtml, prepareExport, renderWidgets } from '../src/core/export/prepare';
+import { finalizeHtml, prepareExport, renderCards, renderWidgets } from '../src/core/export/prepare';
 import { buildNote } from '../src/core/build/build';
 import { documentHtml, slidesHtml } from '../src/core/export/page';
 
@@ -11,7 +11,7 @@ const note = `---\ntitle: Paper\n---\n# Paper\n\n> [!theorem] Pythagoras ^thm-py
 function html(text: string, queries = new Map<number, string>()) {
   const built = buildNote(L(text)).lines;
   const p = prepareExport(built);
-  const blocks = new Map([...renderWidgets(p.widgets), ...queries]);
+  const blocks = new Map([...renderWidgets(p.widgets), ...renderCards(p.cards), ...queries]);
   return { p, html: finalizeHtml(render(parse(p.source, 'gfm'), { softBreaks: 'newline' }), blocks) };
 }
 
@@ -46,10 +46,18 @@ describe('export', () => {
     assert.match(h, /<mark>flag<\/mark>/);
   });
 
-  test('a card exports with its question and answer', () => {
+  test('a card exports with its question in front and the answer behind "Show answer"', () => {
     const { html: h } = html(note);
-    assert.match(h, /Q\?/);
-    assert.match(h, /card-back|A\./);
+    assert.match(h, /<div class="card-front">\s*<p[^>]*>Q\?<\/p>\s*<\/div><details class="card-answer"><summary>Show answer<\/summary>\s*<p[^>]*>A\.<\/p>/);
+    assert.doesNotMatch(h, /<h2[^>]*>Q\?/);
+  });
+
+  test('a card keeps its ^id, Markdown in both sides, and a card with no answer has no button', () => {
+    const { html: h } = html('> [!card] What is **2 + 2**? ^sum\n> - Four\n> - 4\n\n> [!card] Only a question?\n');
+    assert.match(h, /<div class="card" id="sum"/);
+    assert.match(h, /<strong>2 \+ 2<\/strong>/);
+    assert.match(h, /<li[^>]*>Four<\/li>/);
+    assert.equal(h.match(/card-answer/g)?.length, 1);
   });
 
   test('document and slides wrappers accept the prepared source', () => {

@@ -1,6 +1,6 @@
 /**
  * Turns a built 1.2.0 note into source the renderer understands, for HTML, print and slide exports.
- * Callouts become containers. Widget blocks, query blocks and `^id` targets become placeholders that
+ * Callouts become containers. Widget blocks, query blocks, flashcards and `^id` targets become placeholders that
  * `finalizeHtml` replaces after rendering: widgets are rendered on their own with the full YAMD syntax
  * (tags, `{key=value}` attributes), while the prose around them is read as plain Markdown, and ids
  * and query tables survive sanitizing untouched.
@@ -11,6 +11,8 @@ import { parseAttributes, scanWidgets } from '../widgets/fences';
 import { parse, render } from '../markdown';
 import type { RenderOptions } from '../markdown';
 import { parseMarkerLine } from '../build/markers';
+import { cardHtml } from '../study/cardHtml';
+import type { CardText } from '../study/cardHtml';
 
 const BOARDS = new Set(['kanban', 'calendar', 'timeline', 'gallery']);
 const PLAIN = new Set(['note', 'tip', 'warning', 'danger']);
@@ -31,6 +33,8 @@ export interface Prepared {
   /** Start lines of the query blocks, whose placeholders are `YAMDQUERY<line>`. */
   queryBlocks: number[];
   widgets: PreparedWidget[];
+  /** Flashcards by start line, whose placeholders are `YAMDCARD<line>`. */
+  cards: Map<number, CardText>;
 }
 
 const b64 = (text: string) => btoa(unescape(encodeURIComponent(text))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -43,6 +47,7 @@ export function prepareExport(lines: string[]): Prepared {
   const replace = new Map<number, { end: number; lines: string[] }>();
   const queryBlocks: number[] = [];
   const widgets: PreparedWidget[] = [];
+  const cards = new Map<number, CardText>();
 
   for (const w of scanWidgets(lines)) {
     if (!w.closed) continue;
@@ -57,11 +62,16 @@ export function prepareExport(lines: string[]): Prepared {
 
   for (const c of scanCallouts(lines)) {
     const body = lines.slice(c.startLine + 1, c.endLine + 1).map(stripQuote);
-    const type = TYPE_ALIAS[c.type] ?? (STUDY.has(c.type) || PLAIN.has(c.type) || c.type === 'card' ? c.type : 'note');
-    const attrs = [c.id ? `#${c.id}` : '', c.title && type !== 'card' ? `title="${quoteAttr(c.title)}"` : ''].filter(Boolean).join(' ');
+    if (c.type === 'card') {
+      // Rendered on its own by `renderCards`, the same way the review panel shows it.
+      cards.set(c.startLine, { front: c.title, back: body.join('\n'), ...(c.id ? { id: c.id } : {}) });
+      replace.set(c.startLine, { end: c.endLine, lines: ['', `YAMDCARD${c.startLine}`, ''] });
+      continue;
+    }
+    const type = TYPE_ALIAS[c.type] ?? (STUDY.has(c.type) || PLAIN.has(c.type) ? c.type : 'note');
+    const attrs = [c.id ? `#${c.id}` : '', c.title ? `title="${quoteAttr(c.title)}"` : ''].filter(Boolean).join(' ');
     const head = `:::${type}${attrs ? ` {${attrs}}` : ''}`;
-    const inner = type === 'card' ? [c.title, '---', ...body] : body;
-    replace.set(c.startLine, { end: c.endLine, lines: ['', head, ...inner, ':::', ''] });
+    replace.set(c.startLine, { end: c.endLine, lines: ['', head, ...body, ':::', ''] });
   }
 
   const fenced = fencedLines(lines);
@@ -100,7 +110,7 @@ export function prepareExport(lines: string[]): Prepared {
     }
     out.push(line);
   }
-  return { source: out.join('\n'), queryBlocks, widgets };
+  return { source: out.join('\n'), queryBlocks, widgets, cards };
 }
 
 /** Renders each widget on its own, with the full YAMD syntax, as static HTML keyed by its start line. */
@@ -108,6 +118,11 @@ export function renderWidgets(widgets: PreparedWidget[], options: RenderOptions 
   const out = new Map<number, string>();
   for (const w of widgets) out.set(w.line, render(parse(`:::${w.type}\n${w.body.join('\n')}\n:::`), { ...options, interactive: false }));
   return out;
+}
+
+/** Renders each flashcard as static HTML keyed by its start line. */
+export function renderCards(cards: Map<number, CardText>, options: RenderOptions = {}): Map<number, string> {
+  return new Map([...cards].map(([line, card]) => [line, cardHtml(card, options)]));
 }
 
 /** Adds `class` and `key=value` pairs from a `yamd:attrs` marker to an opening tag. */
@@ -135,5 +150,5 @@ export function finalizeHtml(html: string, blocks: Map<number, string>): string 
       return img ? `<p>${withAttrs}` : withAttrs;
     })
     .replace(/<p[^>]*>\s*YAMDANCHOR:([a-z0-9-]+)\s*<\/p>/g, (_m, id: string) => `<a id="${id}"></a>`)
-    .replace(/<p[^>]*>\s*YAMD(?:QUERY|WIDGET)(\d+)\s*<\/p>/g, (_m, line: string) => blocks.get(Number(line)) ?? '');
+    .replace(/<p[^>]*>\s*YAMD(?:QUERY|WIDGET|CARD)(\d+)\s*<\/p>/g, (_m, line: string) => blocks.get(Number(line)) ?? '');
 }

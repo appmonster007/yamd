@@ -8,7 +8,7 @@ export const KNOWN_CONTAINERS = new Set([
   'calendar',
   'timeline',
   'gallery',
-  // Study blocks and flashcards.
+  // Study blocks.
   'definition',
   'theorem',
   'lemma',
@@ -18,6 +18,5 @@ export const KNOWN_CONTAINERS = new Set([
   'summary',
   'remark',
   'derivation',
-  'card',
 ]);
 export const KNOWN_LEAVES = new Set(['pagebreak']);
