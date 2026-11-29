@@ -46,8 +46,8 @@
 
 ## 8. Core: templates, symbols, importers
 
-- [x] 8.1 Implement `src/core/study/templates.ts`: `STUDY_TEMPLATES`, `READING_LIST_YDB`, `MATH_SYMBOLS`
-- [x] 8.2 Implement `src/core/study/importers.ts`: `obsidianToYamd`, `notionToYamd`, `htmlToYamd`, `parseCsv`, `csvToYdb`
+- [x] 8.1 Implement `src/core/study/templates.ts`: `STUDY_TEMPLATES`, `MATH_SYMBOLS`
+- [x] 8.2 Implement `src/core/study/importers.ts`: `obsidianToYamd`, `notionToYamd`, `htmlToYamd`, `parseCsv`
 
 ## 9. Extension: commands, package.json
 

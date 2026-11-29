@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { parse, render } from '../src/core/markdown';
-import { selectEmbed, summarize } from '../src/core/notes/notes';
+import { summarize } from '../src/core/notes/noteSummary';
 import { expandPlaceholders } from '../src/core/templates/placeholders';
 import type { RenderOptions } from '../src/core/markdown';
 
@@ -24,7 +24,7 @@ describe('tags', () => {
   });
 
   test('tags from front matter and text are indexed', () => {
-    const s = summarize('a.yamd', '---\ntags: [planning]\n---\nText #project/web');
+    const s = summarize('a.md', '---\ntags: [planning]\n---\nText #project/web');
     assert.deepEqual(s.tags.sort(), ['planning', 'project/web']);
   });
 });
@@ -32,21 +32,6 @@ describe('tags', () => {
 describe('block IDs', () => {
 });
 
-describe('embeds', () => {
-  const GUIDE = '# Guide\n\n## Install\n\nRun it. ^run\n\n### Details\n\nMore.\n\n## Use\n\nLater.';
-  const options = (): RenderOptions => ({});
-
-  test('select a section up to the next heading of the same level', () => {
-    const blocks = selectEmbed(parse(GUIDE), 'Install');
-    assert.deepEqual(blocks?.map((b) => b.type), ['heading', 'paragraph', 'heading', 'paragraph']);
-  });
-
-
-
-
-
-
-});
 
 
 describe('rename', () => {

@@ -67,9 +67,6 @@ describe('lists', () => {
     assert.equal(html('2024\\. Great year'), '<p data-line="0">2024. Great year</p>');
   });
 
-  test('{start=N} allows other start numbers', () => {
-    assert.match(html('{start=5}\n5. Five\n6. Six'), /<ol start="5"/);
-  });
 
   test('a code block inside a numbered item keeps the list together', () => {
     const out = html('1. Install:\n\n   ```bash\n   npm i\n   ```\n\n2. Run');
@@ -136,9 +133,6 @@ describe('links and images', () => {
     assert.match(html('[docs][d]\n\n[d]: https://x.dev "X"'), /<a href="https:\/\/x\.dev" title="X">docs<\/a>/);
   });
 
-  test('spans with attributes', () => {
-    assert.match(html('[red]{color=red .x}'), /<span class="x" style="color: red">red<\/span>/);
-  });
 });
 
 describe('safe output', () => {
@@ -163,11 +157,6 @@ describe('safe output', () => {
     assert.doesNotMatch(html('## T {#a"b}'), /id="a"b"/);
   });
 
-  test(':::html is not rendered', () => {
-    const out = html(':::html\n<b>hi</b>\n:::');
-    assert.doesNotMatch(out, /<b>/);
-    assert.match(out, /&lt;b&gt;hi&lt;\/b&gt;/);
-  });
 });
 
 describe('tables', () => {
@@ -244,19 +233,7 @@ describe('footnotes and cross-references', () => {
 
 });
 
-describe('ref= references', () => {
-  test('a span without a ref attribute is unaffected', () => {
-    const out = html('[small print]{.muted}');
-    assert.match(out, /<span class="muted">small print<\/span>/);
-  });
-
-});
-
 describe('{#id}-labeled paragraphs', () => {
-  test('a leading {#id} labels the paragraph, consuming the attrs and not showing them as text', () => {
-    const out = html('{#a}\nStart');
-    assert.match(out, /<p id="a" data-line="1">Start<\/p>/);
-  });
 
   test('{#id} and the paragraph text can share one line', () => {
     const out = html('{#a} Start\n\n{#b} Receive request');

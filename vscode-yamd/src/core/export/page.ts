@@ -1,5 +1,5 @@
 /**
- * Standalone HTML output (§6.6): a printable document with a title page and contents, a read-only
+ * Standalone HTML output: a printable document with a title page and contents, a read-only
  * copy for sharing, and a slide deck. All of them are single files with no external resources.
  */
 import { plainText } from '../markdown/inline';
@@ -142,7 +142,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'Home') show(0);
   else if (e.key === 'End') show(slides.length - 1);
 });
-document.addEventListener('click', (e) => { if (!e.target.closest('a, summary, .cloze, button')) show(e.clientX < innerWidth / 3 ? at - 1 : at + 1); });
+document.addEventListener('click', (e) => { if (!e.target.closest('a, summary, button')) show(e.clientX < innerWidth / 3 ? at - 1 : at + 1); });
 show(at);
 `;
 

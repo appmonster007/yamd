@@ -1,6 +1,5 @@
 /**
- * Citations (§4.7): a small BibTeX reader, APA / MLA / IEEE formatting, and conversion of lookup
- * results (Crossref, Open Library, web pages) into BibTeX entries.
+ * Citations: a small BibTeX reader and formatting in the APA, IEEE, Chicago, Harvard and MLA styles.
  */
 import { escapeHtml } from '../markdown/render';
 

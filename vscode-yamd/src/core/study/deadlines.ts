@@ -1,5 +1,5 @@
 /**
- * Courses, deadlines and progress (§6.5). Notes name a `course` and a `due` date in their front
+ * Courses, deadlines and progress. Notes name a `course` and a `due` date in their front
  * matter; tasks and kanban cards carry `{due=…}`. These functions gather and group them.
  */
 import { attrString } from '../markdown/attrs';

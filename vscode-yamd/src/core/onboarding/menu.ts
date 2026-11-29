@@ -31,10 +31,13 @@ export const MENU: MenuGroup[] = [
       { label: '$(layout) Open widget', command: 'yamd.openWidget' },
       { label: '$(plus) Add card', description: 'to a board', command: 'yamd.addCard' },
       { label: '$(calendar) Add event', description: 'to a calendar', command: 'yamd.addEvent' },
+      { label: '$(new-file) New query', description: 'a new file in .yamd/queries/ with a query template', command: 'yamd.newQuery' },
       { label: '$(table) Insert query…', description: 'pick a file, columns and a view', command: 'yamd.insertQuery' },
       { label: '$(play) Run query', command: 'yamd.runQuery' },
       { label: '$(edit) Edit the query\'s data file', description: 'CSV, SQLite or JSON in its editor', command: 'yamd.openSource' },
       { label: '$(play-circle) Run all queries in this note', command: 'yamd.runAllQueries' },
+      { label: '$(new-file) New write query', description: 'a .sql file that only runs when you run it', command: 'yamd.newWriteQuery' },
+      { label: '$(play) Run write query…', description: 'confirm, then apply its SQL to the data file', command: 'yamd.runWriteQuery' },
       { label: '$(arrow-swap) Turn selection into a widget', command: 'yamd.selectionToWidget' },
     ],
   },
@@ -53,6 +56,7 @@ export const MENU: MenuGroup[] = [
     items: [
       { label: '$(sparkle) Study this note', description: 'make review cards from its callouts', command: 'yamd.studyThisNote' },
       { label: '$(play) Review cards', command: 'yamd.reviewCards' },
+      { label: '$(list-flat) Browse cards', command: 'yamd.browseCards' },
       { label: '$(graph) Study dashboard', command: 'yamd.openDashboard' },
       { label: '$(watch) Start study timer', command: 'yamd.startStudyTimer' },
     ],
@@ -66,5 +70,12 @@ export const MENU: MenuGroup[] = [
       { label: '$(layout) Export one widget as HTML', command: 'yamd.exportWidget' },
     ],
   },
-  { title: 'Help', items: [{ label: '$(rocket) Welcome walkthrough', command: 'yamd.openWalkthrough' }, { label: '$(gear) YAMD settings', command: 'yamd.openSettings' }] },
+  {
+    title: 'Help',
+    items: [
+      { label: '$(rocket) Welcome walkthrough', command: 'yamd.openWalkthrough' },
+      { label: '$(gear) YAMD settings', command: 'yamd.openSettings' },
+      { label: '$(robot) Update AGENTS.md for AI assistants', command: 'yamd.updateAgentsFile' },
+    ],
+  },
 ];

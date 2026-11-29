@@ -1,88 +1,156 @@
 import * as path from 'node:path';
 import * as vscode from 'vscode';
-import { parse, render } from '../core/markdown';
-import type { Card, Grade, Schedule } from '../core/study/cards';
-import { buildQueue, parseSchedule, previewIntervals, pruneSchedule, review, stringifySchedule } from '../core/study/cards';
+import type { Grade } from '../core/study/cards';
+import { previewIntervals } from '../core/study/cards';
+import { cardSideHtml } from '../core/study/cardHtml';
+import type { DeckCard, Scope } from '../core/study/deck';
+import { browseRows, deckQueue, dueCount, inScope, scopeLabel } from '../core/study/deck';
 import { nonce } from '../extension/shared/webviewShell';
 import { highlight, renderMath } from '../extension/shared/richLoader';
+import type { Deck } from './deckStore';
+import { gradeCard, loadDeck } from './deckStore';
 import type { StudyIndex } from './studyIndex';
-import { collectCards, openAt, readData, requireFolder, todayIso, writeData } from './workspace';
+import { openAt, requireFolder, todayIso } from './workspace';
 
-const FILE = 'srs.json';
+export type Mode = 'review' | 'browse';
 
-export async function loadSchedule(): Promise<Schedule> {
-  return parseSchedule(await readData(FILE));
+const noteName = (p: string) => path.basename(p).replace(/\.md$/i, '');
+const relName = (p: string) => vscode.workspace.asRelativePath(p, false).replace(/\.md$/i, '');
+const newLimit = () => vscode.workspace.getConfiguration('yamd.study').get<number>('newCardsPerDay', 20);
+
+/** Reads a command argument: a course name (from older links and the sidebar) or a scope. */
+export function scopeFromArg(arg: unknown): Scope | undefined {
+  if (typeof arg === 'string' && arg) return { kind: 'course', course: arg };
+  if (arg instanceof vscode.Uri) return { kind: 'note', path: arg.fsPath };
+  if (arg && typeof arg === 'object' && 'kind' in arg) return arg as Scope;
+  return undefined;
 }
 
-/** The flashcard review session. */
+/** Asks which cards to work on. The open note and its folder come first when they have cards. */
+export async function pickScope(deck: Deck, placeHolder = 'Which cards?'): Promise<Scope | undefined> {
+  const today = todayIso();
+  const limit = newLimit();
+  const describe = (scope: Scope) => {
+    const total = deck.cards.filter((c) => inScope(c, scope)).length;
+    return { total, description: `${dueCount(deck.cards, deck.schedule, today, limit, scope)} to study · ${total} cards` };
+  };
+  type Item = vscode.QuickPickItem & { scope?: Scope };
+  const items: Item[] = [];
+  const add = (label: string, scope: Scope) => {
+    const d = describe(scope);
+    if (d.total) items.push({ label, description: d.description, scope });
+  };
+  const active = vscode.window.activeTextEditor?.document;
+  if (active?.languageId === 'markdown' && active.uri.scheme === 'file') {
+    add(`$(file) This note: ${noteName(active.uri.fsPath)}`, { kind: 'note', path: active.uri.fsPath });
+    add(`$(folder) This folder: ${relName(path.dirname(active.uri.fsPath)) || '.'}/`, { kind: 'folder', path: path.dirname(active.uri.fsPath) });
+  }
+  add('$(library) All notes', { kind: 'all' });
+  const courses = [...new Set(deck.cards.map((c) => c.course).filter((c): c is string => !!c))].sort();
+  const tags = [...new Set(deck.cards.flatMap((c) => c.tags ?? []))].sort();
+  if (courses.length) items.push({ label: 'Courses', kind: vscode.QuickPickItemKind.Separator });
+  for (const course of courses) add(`$(mortar-board) ${course}`, { kind: 'course', course });
+  if (tags.length) items.push({ label: 'Tags', kind: vscode.QuickPickItemKind.Separator });
+  for (const tag of tags) add(`$(tag) #${tag}`, { kind: 'tag', tag });
+  if (!items.some((i) => i.scope)) {
+    void vscode.window.showInformationMessage('YAMD: No cards found. Add a card callout, "> [!card] Question" with the answer on the next lines, to a note.');
+    return undefined;
+  }
+  return (await vscode.window.showQuickPick(items, { placeHolder }))?.scope;
+}
+
+/** The flashcard view: review today's cards in a scope, or browse every card and its schedule. */
 export class ReviewPanel implements vscode.Disposable {
   private panel: vscode.WebviewPanel | undefined;
-  private schedule: Schedule = { version: 1, cards: {} };
-  private saving: Promise<void> = Promise.resolve();
+  private deck: Deck = { cards: [], schedule: { version: 1, cards: {} } };
+  private scope: Scope = { kind: 'all' };
+  private mode: Mode = 'review';
+  private readonly sub: vscode.Disposable;
+  private refreshTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor(
     private readonly extensionUri: vscode.Uri,
     private readonly index: StudyIndex,
-  ) {}
+  ) {
+    // Browse follows edits to the notes; a review session keeps its queue until it is restarted.
+    this.sub = index.onDidChange(() => {
+      if (!this.panel || this.mode !== 'browse') return;
+      clearTimeout(this.refreshTimer);
+      this.refreshTimer = setTimeout(() => void this.reload(), 600);
+    });
+  }
 
-  async show(course?: string): Promise<void> {
+  /** Opens the view. With no scope, asks for one. */
+  async show(scope?: Scope, mode: Mode = 'review'): Promise<void> {
     if (!requireFolder()) return;
-    await this.index.whenReady();
-    const cards = collectCards(this.index);
-    this.schedule = await loadSchedule();
-    const today = todayIso();
-    const limit = vscode.workspace.getConfiguration('yamd.study').get<number>('newCardsPerDay', 20);
-    const queue = buildQueue(cards, this.schedule, today, limit, course);
-    if (!queue.due.length && !queue.fresh.length) {
-      void vscode.window.showInformationMessage(cards.length ? `YAMD: No cards are due. ${queue.later} are scheduled for later.` : 'YAMD: No cards found. Add a card callout, "> [!card] Question" with the answer on the next lines, to a note.');
+    this.deck = await loadDeck(this.index);
+    const chosen = scope ?? (await pickScope(this.deck, mode === 'browse' ? 'Browse which cards?' : 'Review which cards?'));
+    if (!chosen) return;
+    this.scope = chosen;
+    this.mode = mode;
+    if (this.panel) {
+      this.panel.reveal();
+      this.post();
       return;
     }
-    const items = [...queue.due, ...queue.fresh].map((c) => this.item(c, today));
-    if (!this.panel) {
-      this.panel = vscode.window.createWebviewPanel('yamd.review', 'Review cards', vscode.ViewColumn.Active, {
-        enableScripts: true,
-        localResourceRoots: [vscode.Uri.joinPath(this.extensionUri, 'dist'), vscode.Uri.joinPath(this.extensionUri, 'media')],
-      });
-      this.panel.onDidDispose(() => (this.panel = undefined));
-      this.panel.webview.onDidReceiveMessage((m: { type: string; id?: string; grade?: Grade; path?: string; line?: number }) => {
-        if (m.type === 'ready') void this.panel?.webview.postMessage({ type: 'queue', items });
-        else if (m.type === 'grade' && m.id && m.grade) this.grade(m.id, m.grade);
-        else if (m.type === 'open' && m.path) void openAt(m.path, m.line);
-      });
-      this.panel.webview.html = this.html(this.panel.webview);
-    } else {
-      this.panel.reveal();
-      void this.panel.webview.postMessage({ type: 'queue', items });
-    }
+    this.panel = vscode.window.createWebviewPanel('yamd.review', 'Flashcards', vscode.ViewColumn.Active, {
+      enableScripts: true,
+      retainContextWhenHidden: true,
+      localResourceRoots: [vscode.Uri.joinPath(this.extensionUri, 'dist'), vscode.Uri.joinPath(this.extensionUri, 'media')],
+    });
+    this.panel.onDidDispose(() => (this.panel = undefined));
+    this.panel.webview.onDidReceiveMessage((m: { type: string; key?: string; grade?: Grade; path?: string; line?: number; mode?: Mode }) => {
+      if (m.type === 'ready') this.post();
+      else if (m.type === 'grade' && m.key && m.grade) gradeCard(this.deck, m.key, m.grade);
+      else if (m.type === 'open' && m.path) void openAt(m.path, m.line);
+      else if (m.type === 'mode' && m.mode) void this.switchMode(m.mode);
+      else if (m.type === 'scope') void this.changeScope();
+    });
+    this.panel.webview.html = this.html(this.panel.webview);
   }
 
-  private item(c: Card, today: string) {
-    // Card text is plain Markdown: a newline is a space and no YAMD-only syntax applies.
-    const html = (src: string) => render(parse(src, 'gfm'), { highlight, renderMath, softBreaks: 'newline' });
-    return {
-      id: c.id,
-      front: html(c.front),
-      back: html(c.back),
-      intervals: previewIntervals(this.schedule.cards[c.id], today),
-      path: c.path,
-      line: c.line,
-      title: path.basename(c.path).replace(/\.md$/i, ''),
+  private async switchMode(mode: Mode) {
+    this.mode = mode;
+    await this.reload();
+  }
+
+  private async changeScope() {
+    const scope = await pickScope(this.deck);
+    if (!scope) return;
+    this.scope = scope;
+    await this.reload();
+  }
+
+  private async reload() {
+    this.deck = await loadDeck(this.index);
+    this.post();
+  }
+
+  private post() {
+    if (!this.panel) return;
+    const today = todayIso();
+    const html = (src: string) => cardSideHtml(src, { highlight, renderMath });
+    const q = deckQueue(this.deck.cards, this.deck.schedule, today, newLimit(), this.scope);
+    const base = {
+      scope: scopeLabel(this.scope, relName),
+      mode: this.mode,
+      counts: { due: q.due.length, fresh: q.fresh.length, later: q.later },
     };
-  }
-
-  private grade(id: string, grade: Grade) {
-    this.schedule.cards[id] = review(this.schedule.cards[id], grade, todayIso());
-    // Writes are chained so quick answers can't overwrite each other.
-    this.saving = this.saving.then(() => writeData(FILE, stringifySchedule(this.schedule)));
-  }
-
-  /** Forgets schedules of cards that were deleted from the notes. */
-  async prune(): Promise<void> {
-    const live = new Set(collectCards(this.index).map((c) => c.id));
-    const before = Object.keys(this.schedule.cards).length;
-    this.schedule = pruneSchedule(await loadSchedule(), live);
-    await writeData(FILE, stringifySchedule(this.schedule));
-    void vscode.window.showInformationMessage(`YAMD: Removed the schedule of ${before - Object.keys(this.schedule.cards).length} deleted cards.`);
+    if (this.mode === 'review') {
+      const items = [...q.due, ...q.fresh].map((c: DeckCard) => ({
+        key: c.key,
+        front: html(c.front),
+        back: html(c.back),
+        intervals: previewIntervals(this.deck.schedule.cards[c.key], today),
+        path: c.path,
+        line: c.line,
+        title: noteName(c.path),
+      }));
+      void this.panel.webview.postMessage({ type: 'review', ...base, items });
+    } else {
+      const rows = browseRows(this.deck.cards, this.deck.schedule, today, this.scope).map((r) => ({ ...r, front: html(r.front), title: noteName(r.path) }));
+      void this.panel.webview.postMessage({ type: 'browse', ...base, rows });
+    }
   }
 
   private html(webview: vscode.Webview): string {
@@ -95,6 +163,8 @@ export class ReviewPanel implements vscode.Disposable {
   }
 
   dispose() {
+    clearTimeout(this.refreshTimer);
+    this.sub.dispose();
     this.panel?.dispose();
   }
 }

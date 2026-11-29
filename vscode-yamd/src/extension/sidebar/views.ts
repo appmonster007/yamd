@@ -4,9 +4,9 @@ import { cardNodes, dataFileNodes, mentionNodes, outlineNodes, studyNodes, widge
 import type { SidebarNode } from '../../core/sidebar/nodes';
 import { wikilinkFor } from '../../core/notes/mentions';
 import { gather } from '../../study/dashboard';
-import { loadSchedule } from '../../study/review';
+import { loadDeck } from '../../study/deckStore';
 import type { StudyIndex } from '../../study/studyIndex';
-import { collectCards, todayIso } from '../../study/workspace';
+import { todayIso } from '../../study/workspace';
 import { linesOf } from '../widgets/widgets';
 import { NodeTree } from './nodeTree';
 
@@ -46,11 +46,12 @@ export function registerSidebarViews(context: vscode.ExtensionContext, index: St
 
   const cards = new NodeTree(
     async () => {
-      await index.whenReady();
       const limit = vscode.workspace.getConfiguration('yamd.study').get<number>('newCardsPerDay', 20);
-      return cardNodes(collectCards(index), await loadSchedule(), todayIso(), limit);
+      const deck = await loadDeck(index);
+      const active = activeMarkdown();
+      return cardNodes(deck.cards, deck.schedule, todayIso(), limit, active?.uri.scheme === 'file' ? active.uri.fsPath : undefined);
     },
-    (n) => (n.review !== undefined ? { command: 'yamd.reviewCards', title: 'Review', arguments: [n.review || undefined] } : undefined),
+    (n) => (n.review ? { command: 'yamd.reviewCards', title: 'Review', arguments: [n.review] } : undefined),
   );
 
   const study = new NodeTree(
@@ -64,6 +65,7 @@ export function registerSidebarViews(context: vscode.ExtensionContext, index: St
   );
 
   const refreshNote = () => {
+    cards.refresh(300);
     widgets.refresh();
     outline.refresh();
     mentions.refresh(600);

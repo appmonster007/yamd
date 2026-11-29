@@ -1,21 +1,16 @@
 import * as path from 'node:path';
 import { readFile } from 'node:fs/promises';
-import initSqlJs from 'sql.js';
-import type { Database, SqlJsStatic } from 'sql.js';
+import type { Database } from 'sql.js';
 import * as vscode from 'vscode';
 import type { WidgetBlock } from '../../core/widgets/fences';
-import { loadCsv, loadJson, loadSqlite, MAX_ROWS, readOnlyProblem, runQuery, sourceKind } from '../../core/query/engine';
+import { MAX_ROWS, readOnlyProblem, runQuery, strategyFor } from '../../core/query/engine';
 import type { QueryProblem, QueryResult } from '../../core/query/engine';
 import { describeDb } from '../../core/query/schema';
 import type { TableInfo } from '../../core/query/schema';
 import { renderQueryResult } from '../../core/query/views';
 import { errorBox } from '../../core/query/views';
 import { linesOf } from '../widgets/widgets';
-
-let sql: Promise<SqlJsStatic> | undefined;
-function engine(): Promise<SqlJsStatic> {
-  return (sql ??= initSqlJs({ locateFile: () => path.join(__dirname, 'sql-wasm.wasm') }));
-}
+import { engine } from './sqlEngine';
 
 /** The query text of a block: its body without the attribute comment on the first line. */
 export function querySql(doc: vscode.TextDocument, block: WidgetBlock): string {
@@ -46,14 +41,14 @@ export async function runBlockQuery(doc: vscode.TextDocument, block: WidgetBlock
   const file = querySource(doc, block);
   if (!file) return { ok: false, problem: { code: 'Q004', message: 'This query block needs source="file" naming a CSV, JSON or SQLite file next to the note.' } };
   if (!allowed(doc, file)) return { ok: false, problem: { code: 'Q004', message: 'Queries on files outside the workspace are blocked until the workspace is trusted.' } };
-  const kind = sourceKind(file.fsPath);
-  if (!kind) return { ok: false, problem: { code: 'Q004', message: `Unsupported source "${path.basename(file.fsPath)}". Use .csv, .json or a SQLite file.` } };
+  const strategy = strategyFor(file.fsPath);
+  if (!strategy) return { ok: false, problem: { code: 'Q004', message: `Unsupported source "${path.basename(file.fsPath)}". Use .csv, .json or a SQLite file.` } };
   const statement = querySql(doc, block);
   let db: Database | undefined;
   try {
     const SQL = await engine();
     const bytes = await readFile(file.fsPath);
-    db = kind === 'csv' ? loadCsv(SQL, file.fsPath, bytes.toString('utf8')) : kind === 'json' ? loadJson(SQL, file.fsPath, bytes.toString('utf8')) : loadSqlite(SQL, new Uint8Array(bytes));
+    db = strategy.load(SQL, file.fsPath, new Uint8Array(bytes));
     const problem = readOnlyProblem(db, statement);
     if (problem) return { ok: false, problem };
     return { ok: true, result: runQuery(db, statement, maxRows) };
@@ -78,8 +73,8 @@ const schemaCache = new Map<string, { stamp: string; tables: TableInfo[] }>();
 export async function describeSource(doc: vscode.TextDocument, block: WidgetBlock): Promise<TableInfo[] | undefined> {
   const file = querySource(doc, block);
   if (!file || !allowed(doc, file)) return undefined;
-  const kind = sourceKind(file.fsPath);
-  if (!kind) return undefined;
+  const strategy = strategyFor(file.fsPath);
+  if (!strategy) return undefined;
   let db: Database | undefined;
   try {
     const stat = await vscode.workspace.fs.stat(file);
@@ -88,7 +83,7 @@ export async function describeSource(doc: vscode.TextDocument, block: WidgetBloc
     if (hit?.stamp === stamp) return hit.tables;
     const SQL = await engine();
     const bytes = await readFile(file.fsPath);
-    db = kind === 'csv' ? loadCsv(SQL, file.fsPath, bytes.toString('utf8')) : kind === 'json' ? loadJson(SQL, file.fsPath, bytes.toString('utf8')) : loadSqlite(SQL, new Uint8Array(bytes));
+    db = strategy.load(SQL, file.fsPath, new Uint8Array(bytes));
     const tables = describeDb(db);
     schemaCache.set(file.fsPath, { stamp, tables });
     return tables;

@@ -15,8 +15,8 @@ Students take notes, write lab reports, build up glossaries of terms, track assi
 - **Peer-review commands** (§6.8): accept-all and reject-all for the review markup (§7).
 - **Export** (§6.9): HTML with title page and TOC; PDF via browser print; `.docx` (OOXML, no server dependency); HTML slides.
 - **Note templates** (§6.10): lecture notes, lab report, exam prep, reading note.
-- **Importers** (§6.11): Obsidian vaults, Notion Markdown exports, HTML files; CSV to `.ydb`.
-- **Reading list** (§6.12): a `.ydb` database template for a kanban-style reading tracker.
+- **Importers** (§6.11): Obsidian vaults, Notion Markdown exports, HTML files.
+- **Reading list** (§6.12): a CSV-backed reading list template, viewed as a kanban-style board with a read-only `view=board` query.
 - **Math symbol picker** (§6.13): searchable LaTeX symbol quick-pick.
 - **Diagnostic Y605** (§6.14): flashcard with no answer.
 

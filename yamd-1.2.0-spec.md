@@ -1,6 +1,6 @@
 # YAMD 1.2.0 Specification
 
-**Status:** complete (2026-11-05). Decisions D1–D80 and the defaults in §22 are accepted. Items marked **[UNVERIFIED]** depend on an assumption that has not been tested. Implementation plan: [yamd-1.2.0-plan.md](yamd-1.2.0-plan.md).
+**Status:** complete (2026-11-05, decisions extended through D82). Decisions D1–D82 and the defaults in §22 are accepted. Items marked **[UNVERIFIED]** depend on an assumption that has not been tested. This decision log is the authoritative as-built record; the original phased implementation plan is superseded and was removed.
 **Supersedes direction of:** `yamd-spec.md` (0.1, a separate `.yamd` language) and `yamd-studio-spec.md`.
 
 ---
@@ -115,6 +115,8 @@ YAMD 1.2.0 changes the model from **"YAMD is Markdown plus extra features" (its 
 | D78 | **Data, media and sharing.** `Insert Query…` builds a query block from a data file, table, columns, filter and view; `Run All Queries in This Note` refreshes snapshots, and `yamd.queries.refreshOnSave` (off by default) refreshes the existing ones on save. `Transcribe Audio` runs the user's own `yamd.audio.transcribeCommand` (`{file}` is the recording) and writes the text as a `> [!note] Transcript` callout under the link; nothing is sent anywhere by YAMD. `Export as Single Markdown File` builds the note, inlines images as data URIs and query results as snapshots (`name.export.md`); `Export Widget as HTML` writes one widget as a read-only page. | User decision. |
 | D79 | **Study and reliability.** `Study This Note` turns definitions, theorems, lemmas and questions into `> [!card]` entries in a generated `cards` region and opens the review. A reminder (once a day, `yamd.study.reminders`) says how many cards are due and which deadlines are today or overdue. `Check This Note` lists widget, callout, marker, missing-image (N001), missing-data-file (N002), dangling-reference (N003) and unknown-citation-key (N004) problems, with a fix-all for the safe ones. CI runs typecheck, tests and packaging on every push. | User decision. |
 | D80 | **Diagrams, outline and unlinked mentions.** A ```` ```mermaid ```` fence is drawn as a diagram in VS Code's built-in Markdown preview (the extension contributes a markdown-it plugin and a preview script, `dist/mermaid-preview.js`) and in HTML and slide exports (the script is inlined only when the note has a diagram). A broken diagram shows its source and the error. The sidebar's Outline view lists headings (as a tree), callouts and reference targets; the Unlinked Mentions view lists plain-text mentions of the open note (file name, title or alias, case-insensitive, outside links, code, headings, URLs and front matter) with a button that turns one into a `[[wikilink]]`. Widget panels do not draw mermaid. | User decision. |
+| D81 | **Write queries.** A write query is a plain `.sql` file (`-- source="file"` header, then one or more write statements), never a note block — so it is never read, rendered or run by preview, Build, export or diagnostics. `YAMD: New Write Query` creates one from a template; `YAMD: Run Write Query` (Command Palette, or its CodeLens on the file) is the only way it ever runs: confirm once per file per session, refuse if the file changed on disk since it was last read, apply every statement as one transaction, write CSV/JSON back in full and SQLite through a temp file and atomic rename, and log the result to the "YAMD Databases" output channel. Refused outright in an untrusted workspace. This sits alongside D25, not in place of it: a companion SQL extension is still the only way to run SQL against a file that YAMD doesn't itself open for writing. | User decision; see `openspec/changes/add-write-queries/`. |
+| D82 | **AI-assistant discovery.** The same condensed capabilities summary (`src/core/onboarding/agentCapabilities.ts`, kept in sync by hand with this log) backs two discovery paths, both derived from this spec rather than dumping it: (1) in a trusted workspace with `yamd.agentsFile.enabled` (default on), the first activation offers once to write it into an `AGENTS.md` at the workspace root, between `<!-- yamd:agents-start -->`/`<!-- yamd:agents-end -->` markers that are merged into (and only replace) any existing file, never clobbering the rest of it; `YAMD: Update AGENTS.md for AI Assistants` regenerates it on demand regardless of the setting; (2) a VS Code Language Model Tool, `yamd_list_features`, returns the same summary live to any AI chat participant that supports the Language Model Tools API (e.g. GitHub Copilot Chat), with no file write at all. Neither path changes any note, query or write-query behavior. | User decision. |
 
 ## 5. File format
 
@@ -242,6 +244,8 @@ No default keybindings (D51).
 | `YAMD: Record Audio and Add Link` | Record from the microphone, save the file next to the note and link it at the cursor (D74). |
 | `YAMD: New Study Note`, `Review Cards`, `Open Study Dashboard`, `Start / Pause / Stop Study Timer`, `Prune Card Schedules` | Study tools. |
 | `YAMD: Open Query Source in SQL Client`, `Open in SQLite Editor`, `Open in CSV Editor`, `Query CSV with RBQL`, `Open Daily Note`, `Show Note Graph`, `Show Backlinks`, `Show Tags` | Aliases that hand work to companion extensions. |
+| `YAMD: New Write Query`, `Run Write Query` | D81. |
+| `YAMD: Update AGENTS.md for AI Assistants` | D82. |
 
 ## 10. Editor integration (VS Code 1.145+)
 
@@ -260,6 +264,7 @@ No default keybindings (D51).
 - External changes to the data file refresh open query widgets automatically (D50).
 - `Run Query` writes a **snapshot** into the note between markers: a Markdown table of at most 50 rows with a `last run` timestamp and a `+N more rows` line (D41). It is never the source of truth. For the full result, run the same query in a companion SQL extension (alias command).
 - Workspace Trust: in an untrusted workspace widgets are read-only; writes and reads of files outside the workspace are blocked (D54).
+- **Write queries** are a separate, plain `.sql` file (never a note block), run only by an explicit command, with per-file confirmation, a staleness check, one transaction per run and a write log (D81).
 
 ## 12. Workspace layer and companions
 

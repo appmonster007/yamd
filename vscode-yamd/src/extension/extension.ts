@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { registerOnboarding } from './onboarding/commands';
+import { registerAgentsFile } from './onboarding/agentsFile';
 import { registerAudio } from './audio/recorder';
 import { mermaidFence } from '../core/markdown/mermaidFence';
 import { registerTranscribe } from './audio/transcribe';
@@ -13,6 +14,7 @@ import { registerBuildCommands } from './build/buildCommands';
 import { registerReviewCommands } from './build/reviewCommands';
 import { registerExportCommands } from './build/exportCommands';
 import { registerQueryCommands } from './query/queryCommands';
+import { registerWriteQueryCommands } from './query/writeQueryCommands';
 import { registerSidebarViews } from './sidebar/views';
 import { registerWidgetDiagnostics } from './widgets/widgetDiagnostics';
 import { registerWidgetPanels } from './widgets/widgetPanel';
@@ -32,6 +34,7 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt(m
   registerWidgetDiagnostics(context);
   registerWidgetPanels(context);
   registerQueryCommands(context);
+  registerWriteQueryCommands(context);
   registerBuildCommands(context);
   registerReviewCommands(context);
   registerExportCommands(context);
@@ -40,6 +43,7 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt(m
   registerSidebarViews(context, studyIndex);
   registerAudio(context);
   registerOnboarding(context);
+  registerAgentsFile(context);
   registerWritingCommands(context);
   registerCompletion(context);
   registerAddCommands(context);

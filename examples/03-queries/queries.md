@@ -83,3 +83,14 @@ SELECT name, company, value, stage FROM contacts;
 ## What is not allowed
 
 Only one `SELECT` runs. Statements such as `UPDATE`, `DROP` or `PRAGMA`, and several statements in one block, are refused with a message in the widget.
+
+## Write queries
+
+A query block can't write, on purpose: it auto-runs whenever this note is previewed, so a write there would fire just from opening the note. `.yamd/queries/close-stale-bugs.sql` next to this note is a **write query** instead — a plain `.sql` file, not a block in any note, that only ever runs when you run it:
+
+```text
+-- source="../../bugs.csv"
+UPDATE bugs SET status = 'closed' WHERE status = 'open' AND days_open > 14;
+```
+
+Run **YAMD: Run Write Query** and pick "close-stale-bugs" (or open the file and use its "Run Write Query" CodeLens). The first time in a session, it asks you to confirm writing to `bugs.csv`; then it applies the statement as one transaction and rewrites the file. **YAMD: New Write Query** creates a new one from a template. Opening or previewing this note, or the `.sql` file itself, never runs it.

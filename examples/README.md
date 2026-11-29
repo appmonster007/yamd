@@ -8,6 +8,7 @@ Tick these off as you go. Every item has a step-by-step **Try it** in the linked
 - [ ] Card form, filter box, overdue colouring: [card-details](07-whats-new/card-details.md)
 - [ ] Table, board and chart queries; snapshots; edit data; SQL client: [queries](03-queries/queries.md)
 - [ ] Insert Query, Run All, Export Widget: [data-and-sharing](07-whats-new/data-and-sharing.md)
+- [ ] Write queries: confirm once, apply as a transaction: [write-queries](07-whats-new/write-queries.md)
 - [ ] Callouts and study blocks: [callouts](01-writing/callouts.md)
 - [ ] Figures, tables, equations, citations, styles: [references](01-writing/references.md)
 - [ ] Table of contents and Build: [toc-and-build](01-writing/toc-and-build.md)
@@ -22,4 +23,5 @@ Tick these off as you go. Every item has a step-by-step **Try it** in the linked
 - [ ] Export HTML, PDF, slides, single Markdown: [export](05-export/export.md)
 - [ ] Wikilinks, backlinks, graph, tags: [linked notes](06-linked-notes/home.md)
 - [ ] Menu, templates, walkthrough, sample note: [getting-started-tools](07-whats-new/getting-started-tools.md)
+- [ ] AGENTS.md and the yamd_list_features tool: [ai-assistants](07-whats-new/ai-assistants.md)
 - [ ] One-page syntax summary of everything: [cheatsheet](cheatsheet.md)

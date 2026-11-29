@@ -4,7 +4,7 @@ Three automated suites run before this list. What is left below is what automati
 
 | Suite | Command | What it drives |
 |---|---|---|
-| Unit tests (420) | `npm test` | the pure logic in `src/core/**`, every example note, both package manifests |
+| Unit tests (484) | `npm test` | the pure logic in `src/core/**`, every example note, both package manifests |
 | Real VS Code, trusted (33) | `npm run test:integration` | the extension host: activation, commands, CodeLens, diagnostics, Build and Build on save, queries and refresh on save, export (HTML, slides, single Markdown, one widget), transcription with a fake tool, Study This Note, Link This Mention, the walkthrough and sidebar manifests, completion, and VS Code's own Markdown preview through our mermaid plugin |
 | Real VS Code, Restricted Mode (6) | `npm run test:integration:restricted` | the workspace is untrusted (`isTrusted` is false): queries, transcription and recording refuse; an export will not read a file outside the workspace; Build still works |
 | Panel scripts in Chrome (37) | `npm run test:panels` | the real `dist/preview.js` with a stubbed VS Code API: drag and drop, keyboard moves, rename, tick, add, collapse, month navigation, the details form, filter, overdue, enlarge, image picker, gallery reorder; each check was seen to fail when its expectation was wrong |
@@ -28,6 +28,7 @@ These are the checks to do by hand. Tick each when done.
 - [ ] Drag a timeline bar along its lane and onto another lane (the panel scripts check the calendar, kanban and gallery, not this).
 - [ ] The folder gallery (`all-assets`) shows images and cannot be reordered. Images load from next to the note.
 - [ ] Edit `bugs.csv` on disk; open query panels refresh. Change a query to `UPDATE …`; the panel shows a Q001 message and nothing changes. Open `data/crm.sqlite` queries; joins work.
+- [ ] `Run Write Query` on `.yamd/queries/close-stale-bugs.sql`: the modal confirmation appears once per session, not on a second run; edit `bugs.csv` on disk after the first read and run again — it refuses with a "reload it" message instead of writing; the CodeLens above the file's `-- source=...` line runs the same path.
 
 ### Menus, pickers and prompts (anything that opens a quick pick or an input box)
 
@@ -38,6 +39,7 @@ These are the checks to do by hand. Tick each when done.
 - [ ] Snippets (`kanban`, `callout`, `mermaid`) and completion (`source="`, `> [!`, `[@`, `[@fig-`) show in a real editor; hovering `source="…"` shows columns.
 - [ ] First install: the welcome toast appears once; `YAMD: Open Walkthrough` shows 14 steps, and each step's buttons run.
 - [ ] The once-a-day reminder appears with cards due or a deadline today, and not twice in a day.
+- [ ] Open a trusted workspace with no `AGENTS.md`: the one-time offer appears; accepting it writes a file naming real commands. Add your own text to the file and run `Update AGENTS.md for AI Assistants` again: your text stays, only the marked section changes. Turn off `yamd.agentsFile.enabled`, reopen a fresh workspace, and confirm the offer no longer appears (the command still works). In Copilot Chat, confirm "List YAMD Features" (`yamd_list_features`) is offered as a tool and returns the summary.
 
 ### Audio
 

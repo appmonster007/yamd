@@ -12,14 +12,13 @@ import { frontmatter } from 'micromark-extension-frontmatter';
 import { gfm } from 'micromark-extension-gfm';
 import { math } from 'micromark-extension-math';
 import { parse as micromarkParse, postprocess, preprocess } from 'micromark';
-import { attrNumber, mergeAttrs, parseAttrBlock, parseAttrs } from './attrs';
+import { mergeAttrs, parseAttrBlock, parseAttrs } from './attrs';
 import { plainText } from './inline';
 import { yamdFromMarkdown } from './micromark/mdast';
 import { yamdSyntax } from './micromark/syntax';
 import type { Dialect } from './micromark/syntax';
 import { slugify } from './slug';
 import type { Align, Attrs, Block, Diagnostic, FootnoteDef, InlineNode, ListItem, Range, RefDef, TableCell } from './types';
-import { KNOWN_CONTAINERS, KNOWN_LEAVES } from './known';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /** An mdast node, including YAMD's custom node types. */
@@ -43,7 +42,6 @@ export function toMdast(source: string, dialect: Dialect = 'yamd'): MNode {
 /** Tokens for YAMD syntax that GFM reads as text. Math is left out: GitHub renders `$` math too. */
 const YAMD_ONLY_TOKENS = new Set([
   'yamdAttributes',
-  'yamdAttributesFlow',
   'yamdWikilink',
   'yamdTag',
   'directiveContainer',
@@ -142,8 +140,6 @@ export class Adapter {
 
   blocks(nodes: MNode[]): Block[] {
     const out: Block[] = [];
-    let pending: Attrs | undefined;
-    let pendingLine = -2;
     for (const n of nodes) {
       switch (n.type) {
         case 'yaml':
@@ -161,23 +157,11 @@ export class Adapter {
           }
           continue;
         }
-        case 'yamdAttributesFlow': {
-          const raw = String(n.value).trim();
-          pending = mergeAttrs(pending, parseAttrs(raw.slice(1, -1)) ?? undefined);
-          pendingLine = this.endLine(n);
-          continue;
-        }
         default:
           break;
       }
       const b = this.block(n);
       if (!b) continue;
-      // Attributes apply only to the block directly below them.
-      if (pending && pendingLine === b.line - 1) {
-        b.attrs = mergeAttrs(pending, b.attrs);
-        if (b.type === 'list') b.start = attrNumber(b.attrs, 'start') ?? b.start;
-      }
-      pending = undefined;
       out.push(b);
     }
     return out;
@@ -192,6 +176,11 @@ export class Adapter {
         const children = this.inline(n.children ?? []);
         const attrs = takeLeadingAttrs(children);
         const blockId = takeBlockId(children);
+        // `$$ E = mc^2 $$` alone on its line(s) is a display equation, as on GitHub.
+        const only = children.filter((c) => !(c.type === 'text' && c.value.trim() === '') && c.type !== 'break');
+        if (only.length === 1 && only[0]?.type === 'math' && only[0].display) {
+          return { type: 'math', value: only[0].value, attrs, line, endLine };
+        }
         return {
           type: 'paragraph',
           children,
@@ -286,6 +275,8 @@ export class Adapter {
     }
     const meta = String(n.meta ?? '').trim();
     const attrs = meta ? (parseAttrBlock(meta) ?? undefined) : undefined;
+    // GitHub's other way to write display math.
+    if (n.lang === 'math' && closed) return { type: 'math', value: n.value ?? '', attrs, line, endLine };
     return { type: 'code', lang: n.lang ?? '', value: n.value ?? '', closed, attrs, line, endLine };
   }
 
@@ -307,34 +298,15 @@ export class Adapter {
     };
   }
 
-  private unknownDirective(name: string, start: number, prefix: string) {
-    this.diagnostics.push({
-      code: 'Y601',
-      severity: 'warning',
-      message: `Unknown directive "${prefix}${name}". Its content is shown as normal text.`,
-      range: { start, end: start + name.length },
-    });
-  }
 
-  private nameOffset(n: MNode): number {
-    const line = this.startLine(n);
-    const text = this.lines[line] ?? '';
-    const m = /^\s*:+/.exec(text);
-    return (n.position?.start.offset ?? 0) - (n.position?.start.column ?? 1) + 1 + (m?.[0].length ?? 0);
-  }
 
   private container(n: MNode): Block {
     const line = this.startLine(n);
     const endLine = this.endLine(n);
     const name = String(n.name);
-    if (!KNOWN_CONTAINERS.has(name)) this.unknownDirective(name, this.nameOffset(n), ':::');
     const attrs = this.directiveAttrs.get(line);
     const closed = endLine > line && /^\s*:{3,}\s*$/.test(this.lines[endLine] ?? '');
     const raw = this.lines.slice(line + 1, closed ? endLine : endLine + 1).join('\n');
-    if (name === 'html') {
-      this.markVerbatim(n);
-      return { type: 'container', name, children: [], raw, attrs, line, endLine };
-    }
     // The directive's label paragraph (from `:::name[label]`) is ignored; YAMD uses attributes.
     const content = (n.children ?? []).filter((c: MNode) => !(c.type === 'paragraph' && c.data?.directiveLabel));
     return { type: 'container', name, children: this.blocks(content), raw, attrs, line, endLine };
@@ -343,7 +315,6 @@ export class Adapter {
   private leaf(n: MNode): Block {
     const line = this.startLine(n);
     const name = String(n.name);
-    if (!KNOWN_LEAVES.has(name)) this.unknownDirective(name, this.nameOffset(n), '::');
     const rawLabel = /^\s*::[A-Za-z][\w-]*\[([^\]\n]*)\]/.exec(this.lines[line] ?? '')?.[1] ?? '';
     return {
       type: 'leaf',
@@ -448,7 +419,9 @@ export class Adapter {
       case 'yamdTag':
         return [{ type: 'tag', name: value.slice(1), range }];
       case 'yamdMathText':
-        return [{ type: 'math', value: value.slice(1, -1), range }];
+        return value.startsWith('$$')
+          ? [{ type: 'math', value: value.slice(2, -2).trim(), display: true, range }]
+          : [{ type: 'math', value: value.slice(1, -1), range }];
       default:
         return n.children ? kids() : value ? [{ type: 'text', value, range }] : [];
     }
@@ -487,46 +460,11 @@ function attachAttributes(nodes: InlineNode[]): InlineNode[] {
       prev.range = { start: prev.range.start, end: n.range.end };
       continue;
     }
-    if (prev?.type === 'text' && prev.value.endsWith(']')) {
-      const span = makeSpan(out, n);
-      if (span) continue;
-    }
     out.push(n);
   }
   return out;
 }
 
-/** Turns `[content]` (text nodes plus anything between) followed by attributes into a span. */
-function makeSpan(out: InlineNode[], attrs: Extract<InlineNode, { type: 'attrs' }>): boolean {
-  const last = out[out.length - 1] as Extract<InlineNode, { type: 'text' }>;
-  for (let j = out.length - 1; j >= 0; j--) {
-    const node = out[j];
-    if (node?.type !== 'text') continue;
-    const searchIn = j === out.length - 1 ? node.value.slice(0, -1) : node.value;
-    const open = searchIn.lastIndexOf('[');
-    if (open === -1) continue;
-    const inner: InlineNode[] = [];
-    const startRange = node.range;
-    if (j === out.length - 1) {
-      inner.push({ type: 'text', value: node.value.slice(open + 1, -1), range: node.range });
-    } else {
-      inner.push({ type: 'text', value: node.value.slice(open + 1), range: node.range });
-      inner.push(...out.slice(j + 1, out.length - 1));
-      inner.push({ type: 'text', value: last.value.slice(0, -1), range: last.range });
-    }
-    const before = node.value.slice(0, open);
-    out.splice(j, out.length - j);
-    if (before) out.push({ type: 'text', value: before, range: startRange });
-    out.push({
-      type: 'span',
-      children: inner.filter((x) => !(x.type === 'text' && x.value === '')),
-      attrs: attrs.attrs,
-      range: { start: startRange.start, end: attrs.range.end },
-    });
-    return true;
-  }
-  return false;
-}
 
 /** Removes a leading `{attrs}` (and the whitespace after it) from inline content, e.g. the
  * `{#start}` in `{#start} Start` — the same attributes a standalone `{#start}` line directly

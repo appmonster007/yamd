@@ -2,7 +2,9 @@ import * as vscode from 'vscode';
 import { calloutProblems } from '../../core/build/callouts';
 import { lintMarkers } from '../../core/build/markers';
 import { scanWidgets } from '../../core/widgets/fences';
-import { lintWidgets, setIdChange, suggestId, usedIds, widgetTemplate, WIDGET_TEMPLATES } from '../../core/widgets/widgetLint';
+import { lintWidgets, setIdChange, suggestId, usedIds } from '../../core/widgets/widgetLint';
+import { WIDGET_TEMPLATES, WIDGET_TYPES, widgetSnippet } from '../../core/widgets/templates';
+import { todayIso } from '../../study/workspace';
 import type { LineChange } from '../../core/widgets/widgetLint';
 import { linesOf, MARKDOWN } from './widgets';
 
@@ -72,6 +74,19 @@ class WidgetDiagnostics implements vscode.CodeActionProvider, vscode.Disposable 
         actions.push(fix);
         continue;
       }
+      if (d.source === 'YAMD' && d.code === 'W008') {
+        const p = lintWidgets(lines).find((x) => x.line === d.range.start.line && x.fix);
+        const text = lines[d.range.start.line] ?? '';
+        const at = p?.fix ? text.indexOf(p.fix.from) : -1;
+        if (!p?.fix || at === -1) continue;
+        const fix = new vscode.CodeAction(p.fix.title, vscode.CodeActionKind.QuickFix);
+        fix.diagnostics = [d];
+        fix.isPreferred = true;
+        fix.edit = new vscode.WorkspaceEdit();
+        fix.edit.replace(doc.uri, new vscode.Range(d.range.start.line, at, d.range.start.line, at + p.fix.from.length), p.fix.to);
+        actions.push(fix);
+        continue;
+      }
       if (d.source !== 'YAMD' || (d.code !== 'W001' && d.code !== 'W002' && d.code !== 'W003')) continue;
       const block = scanWidgets(lines).find((w) => w.startLine === d.range.start.line);
       if (!block) continue;
@@ -126,10 +141,13 @@ export function registerWidgetDiagnostics(context: vscode.ExtensionContext): voi
         void vscode.window.showInformationMessage('YAMD: Open a Markdown note first.');
         return;
       }
-      const type = await vscode.window.showQuickPick(Object.keys(WIDGET_TEMPLATES), { placeHolder: 'Widget type' });
-      if (!type) return;
-      const text = widgetTemplate(type, usedIds(linesOf(editor.document)));
-      await editor.edit((b) => b.insert(editor.selection.active, `${text}\n`));
+      const pick = await vscode.window.showQuickPick(
+        WIDGET_TYPES.map((type) => ({ label: type, description: WIDGET_TEMPLATES[type].description, type })),
+        { placeHolder: 'Widget type' },
+      );
+      if (!pick) return;
+      const id = suggestId(pick.type, usedIds(linesOf(editor.document)));
+      await editor.insertSnippet(new vscode.SnippetString(`${widgetSnippet(pick.type, { id, today: todayIso() })}\n$0`));
     }),
   );
 }

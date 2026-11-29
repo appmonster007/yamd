@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { parse } from '../core/markdown';
 import { toInternal } from '../core/markdown/compat';
-import { buildQueue } from '../core/study/cards';
+import { deckQueue } from '../core/study/deck';
 import { DASHBOARD_CSS, dashboardBody } from '../core/study/dashboard';
 import type { DashboardData } from '../core/study/dashboard';
 import type { Deadline, NoteProgress } from '../core/study/deadlines';
@@ -12,9 +12,9 @@ import { heatmap, minutesByCourse, minutesByDay, streak } from '../core/study/st
 import { addDays } from '../core/study/cards';
 import { nonce } from '../extension/shared/webviewShell';
 import type { StudyIndex } from './studyIndex';
-import { loadSchedule } from './review';
+import { loadDeck } from './deckStore';
 import { loadLog } from './timer';
-import { collectCards, openAt, todayIso } from './workspace';
+import { openAt, todayIso } from './workspace';
 
 /** Everything the dashboard shows, gathered from the notes and the `.yamd/` data files. */
 export async function gather(index: StudyIndex): Promise<DashboardData> {
@@ -44,8 +44,8 @@ export async function gather(index: StudyIndex): Promise<DashboardData> {
       ...(lastTouched ? { lastTouched } : {}),
     });
   }
-  const cards = collectCards(index);
-  const queue = buildQueue(cards, await loadSchedule(), today, 20);
+  const deck = await loadDeck(index);
+  const queue = deckQueue(deck.cards, deck.schedule, today, vscode.workspace.getConfiguration('yamd.study').get<number>('newCardsPerDay', 20), { kind: 'all' });
   const log = await loadLog();
   const week = [...minutesByDay(log)].filter(([d]) => d > addDays(today, -7)).reduce((n, [, m]) => n + m, 0);
   return {

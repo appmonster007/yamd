@@ -82,9 +82,6 @@ function loadHighlighter(): HLJSApi {
     const mod = load();
     core.registerLanguage(name, mod.default ?? mod);
   }
-  // YAMD reads like Markdown; .ydb files are YAML.
-  core.registerAliases(['yamd'], { languageName: 'markdown' });
-  core.registerAliases(['ydb'], { languageName: 'yaml' });
   core.registerAliases(['terminal', 'console', 'sh', 'zsh'], { languageName: 'bash' });
   core.registerAliases(['html', 'svg'], { languageName: 'xml' });
   core.registerAliases(['toml'], { languageName: 'ini' });

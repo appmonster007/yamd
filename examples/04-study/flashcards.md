@@ -32,7 +32,10 @@ Cards can use any Markdown in the answer, including math ($e^{i\pi} + 1 = 0$) an
 
 ## Try it
 
-1. Run **YAMD: Review Cards**. Read a question, reveal the answer, then rate how well you knew it.
-2. Reviewed cards come back later (SM-2). Open `.yamd/srs.json` to see the schedule.
-3. Add a card with `card` and Tab, or **Insert Callout…** and pick *card*.
-4. Edit an answer: the schedule stays. Edit a question without a `^id`: it starts again.
+1. Click **Review 5 cards in this note** above the first card. Read a question, press Space to reveal the answer, then rate it with 1–4.
+2. Run **YAMD: Review Flashcards** and pick what to study: this note, its folder, a course, a tag or all notes. The link at the top right of the view changes it.
+3. Switch to **Browse** to see every card with its status, next review, interval and ease. Filter by question or note, and click a note name to jump to the card.
+4. Reviewed cards come back later (SM-2). Each workspace folder keeps its schedule in its own `.yamd/srs.json`, so a project's schedule can be committed with it.
+5. Add a card with `card` and Tab, or **Insert Callout…** and pick *card*.
+6. Edit an answer: the schedule stays. Edit a question without a `^id`: it starts again.
+7. Copy a card so two cards ask the same question, then run **YAMD: Check This Note**. C003 reports that they would share a schedule, and its fix adds an `^id`.

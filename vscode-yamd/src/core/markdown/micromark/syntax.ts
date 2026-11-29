@@ -12,7 +12,6 @@ import { parseAttrs } from '../attrs';
 declare module 'micromark-util-types' {
   interface TokenTypeMap {
     yamdAttributes: 'yamdAttributes';
-    yamdAttributesFlow: 'yamdAttributesFlow';
     yamdWikilink: 'yamdWikilink';
     yamdTag: 'yamdTag';
     yamdMathText: 'yamdMathText';
@@ -185,12 +184,14 @@ const trailingSpace: Construct = {
 /**
  * `$math$`: the opening `$` is followed by a non-space, and the first unescaped `$` after it must
  * close: preceded by a non-space and not followed by a digit. So `$5 and $10` stays text.
+ * `$$math$$` on one line is display math (as on GitHub); it closes at the next `$$`.
  */
 const mathText: Construct = {
   name: 'yamdMathText',
   tokenize(this: TokenizeContext, effects, ok, nok) {
     const self = this;
     let last: Code = null;
+    let size = 0;
     const start: State = (code) => {
       if (self.previous === codes.dollarSign) return nok(code);
       effects.enter('yamdMathText');
@@ -198,7 +199,11 @@ const mathText: Construct = {
       return first;
     };
     const first: State = (code) => {
-      if (code === codes.dollarSign || isWhitespace(code)) return nok(code);
+      if (code === codes.dollarSign) {
+        effects.consume(code);
+        return displayInside;
+      }
+      if (isWhitespace(code)) return nok(code);
       return inside(code);
     };
     const inside: State = (code) => {
@@ -223,60 +228,41 @@ const mathText: Construct = {
       effects.exit('yamdMathText');
       return ok(code);
     };
-    return start;
-  },
-};
-
-/** A line holding only `{attributes}`, which apply to the next block. */
-const attributesFlow: Construct = {
-  name: 'yamdAttributesFlow',
-  tokenize(effects, ok, nok) {
-    let body = '';
-    const start: State = (code) => {
-      effects.enter('yamdAttributesFlow');
-      effects.consume(code);
-      return first;
-    };
-    const first: State = (code) => {
-      if (code === codes.leftCurlyBrace || code === codes.plusSign || code === codes.dash || code === codes.tilde || code === codes.equalsTo || code === codes.greaterThan) {
-        return nok(code);
-      }
-      return inside(code);
-    };
-    const inside: State = (code) => {
-      if (code === codes.eof || markdownLineEnding(code) || code === codes.leftCurlyBrace) return nok(code);
-      if (code === codes.rightCurlyBrace) {
-        if (parseAttrs(body) === null) return nok(code);
+    const displayInside: State = (code) => {
+      if (code === codes.eof || markdownLineEnding(code)) return nok(code);
+      if (code === codes.dollarSign) {
+        if (size === 0) return nok(code);
         effects.consume(code);
-        return after;
+        return displaySecond;
       }
-      body += charOf(code);
+      if (!isWhitespace(code)) size++;
       effects.consume(code);
-      return inside;
+      return code === codes.backslash ? displayEscaped : displayInside;
     };
-    const after: State = (code) => {
-      if (code === codes.space || code === codes.horizontalTab) {
-        effects.consume(code);
-        return after;
-      }
-      if (code !== codes.eof && !markdownLineEnding(code)) return nok(code);
-      effects.exit('yamdAttributesFlow');
-      return ok(code);
+    const displayEscaped: State = (code) => {
+      if (code === codes.eof || markdownLineEnding(code)) return displayInside(code);
+      effects.consume(code);
+      return displayInside;
+    };
+    const displaySecond: State = (code) => {
+      if (code !== codes.dollarSign) return nok(code);
+      effects.consume(code);
+      effects.exit('yamdMathText');
+      return ok;
     };
     return start;
   },
 };
 
 /**
- * `yamd` is the full syntax, used inside widget blocks (tags, `{key=value}` attributes, variables…).
- * `gfm` is for ordinary prose, where only Markdown's own syntax applies, plus `[[wikilinks]]`.
+ * `yamd` is the syntax used inside widget blocks: `#tags` and `{key=value}` attributes on items.
+ * `gfm` is for ordinary prose: Markdown's own syntax plus `[[wikilinks]]` and GitHub's `$math$`.
  */
 export type Dialect = 'yamd' | 'gfm';
 
 export function yamdSyntax(dialect: Dialect = 'yamd'): Extension {
-  if (dialect === 'gfm') return { text: { [codes.leftSquareBracket]: [wikilink] } };
+  if (dialect === 'gfm') return { text: { [codes.leftSquareBracket]: [wikilink], [codes.dollarSign]: mathText } };
   return {
-    flow: { [codes.leftCurlyBrace]: attributesFlow },
     text: {
       [codes.leftCurlyBrace]: [attributes],
       [codes.leftSquareBracket]: [wikilink],

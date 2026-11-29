@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { parse, render } from '../src/core/markdown';
-import { finalizeHtml, prepareExport, renderWidgets } from '../src/core/export/prepare';
+import { finalizeHtml, prepareExport, renderCards, renderWidgets } from '../src/core/export/prepare';
 import { buildNote } from '../src/core/build/build';
 import { documentHtml, slidesHtml } from '../src/core/export/page';
 
@@ -11,7 +11,7 @@ const note = `---\ntitle: Paper\n---\n# Paper\n\n> [!theorem] Pythagoras ^thm-py
 function html(text: string, queries = new Map<number, string>()) {
   const built = buildNote(L(text)).lines;
   const p = prepareExport(built);
-  const blocks = new Map([...renderWidgets(p.widgets), ...queries]);
+  const blocks = new Map([...renderWidgets(p.widgets), ...renderCards(p.cards), ...queries]);
   return { p, html: finalizeHtml(render(parse(p.source, 'gfm'), { softBreaks: 'newline' }), blocks) };
 }
 
@@ -46,10 +46,18 @@ describe('export', () => {
     assert.match(h, /<mark>flag<\/mark>/);
   });
 
-  test('a card exports with its question and answer', () => {
+  test('a card exports with its question in front and the answer behind "Show answer"', () => {
     const { html: h } = html(note);
-    assert.match(h, /Q\?/);
-    assert.match(h, /card-back|A\./);
+    assert.match(h, /<div class="card-front">\s*<p[^>]*>Q\?<\/p>\s*<\/div><details class="card-answer"><summary>Show answer<\/summary>\s*<p[^>]*>A\.<\/p>/);
+    assert.doesNotMatch(h, /<h2[^>]*>Q\?/);
+  });
+
+  test('a card keeps its ^id, Markdown in both sides, and a card with no answer has no button', () => {
+    const { html: h } = html('> [!card] What is **2 + 2**? ^sum\n> - Four\n> - 4\n\n> [!card] Only a question?\n');
+    assert.match(h, /<div class="card" id="sum"/);
+    assert.match(h, /<strong>2 \+ 2<\/strong>/);
+    assert.match(h, /<li[^>]*>Four<\/li>/);
+    assert.equal(h.match(/card-answer/g)?.length, 1);
   });
 
   test('document and slides wrappers accept the prepared source', () => {
@@ -100,5 +108,38 @@ describe('export dialect', () => {
   test('the full dialect is still available for widget bodies', () => {
     assert.match(render(parse('A #tag and ==mark==')), /tag/);
     assert.doesNotMatch(render(parse('A #tag and ==mark==', 'gfm')), /class="tag"|<mark/);
+  });
+});
+
+describe('math in prose', () => {
+  const rm = (v: string, display: boolean) => `<i>${display ? 'D' : 'I'}:${v}</i>`;
+  const out = (src: string) => render(parse(src, 'gfm'), { renderMath: rm });
+
+  test('inline $…$ is math, as on GitHub; prices are not', () => {
+    assert.match(out('Euler: $e^{i\\pi} + 1 = 0$.'), /<span class="math-inline"><i>I:e\^\{i\\pi\} \+ 1 = 0<\/i><\/span>/);
+    assert.doesNotMatch(out('It costs $5 and $10.'), /math/);
+    assert.doesNotMatch(out('A lone $$ sign'), /math/);
+  });
+
+  test('display math in each of its three forms is a math block', () => {
+    for (const src of ['$$ E = mc^2 $$', '$$\nE = mc^2\n$$', '```math\nE = mc^2\n```']) {
+      assert.match(out(src), /<div class="math-block"[^>]*><div class="math-display"><i>D:E = mc\^2\s*<\/i><\/div><\/div>/, src);
+    }
+  });
+
+  test('$$…$$ inside a sentence stays in the sentence', () => {
+    assert.match(out('So $$a$$ here'), /<p[^>]*>So <span class="math-display"><i>D:a<\/i><\/span> here<\/p>/);
+  });
+
+  test('an exported equation keeps its anchor and reference', () => {
+    const { html: h } = html('$$ E = mc^2 $$\n\n^eq-energy\n\nSee [@eq-energy].\n');
+    assert.match(h, /math-block/);
+    assert.match(h, /<a id="eq-energy"><\/a>/);
+    assert.match(h, /<a href="#eq-energy"[^>]*>Equation 1<\/a>/);
+  });
+
+  test('a flashcard answer renders its math', () => {
+    const { p } = html('> [!card] Euler?\n> $e^{i\\pi} + 1 = 0$\n');
+    assert.match(renderCards(p.cards, { renderMath: rm }).get(0) ?? '', /<i>I:e\^\{i\\pi\} \+ 1 = 0<\/i>/);
   });
 });

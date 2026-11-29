@@ -7,14 +7,9 @@ import type { WidgetBlock } from '../../core/widgets/fences';
 import { describeSource } from '../query/queryWidget';
 import { linesOf, MARKDOWN, widgetsOf } from '../widgets/widgets';
 import { bibEntries } from './commands';
+import { WIDGET_TEMPLATES, WIDGET_TYPES, widgetSnippet } from '../../core/widgets/templates';
+import { todayIso } from '../../study/workspace';
 
-const WIDGET_SNIPPETS: Record<string, string> = {
-  kanban: 'kanban ${1:board}\n## ${2:Todo}\n- [ ] ${3:First card}\n\n## ${4:Done}\n```',
-  calendar: 'calendar ${1:plan}\n- [ ] ${2:Event} {due=${3:2026-01-01}}\n```',
-  timeline: 'timeline ${1:roadmap}\n## ${2:Lane}\n- [ ] ${3:Item} {start=${4:2026-01-01} due=${5:2026-02-01}}\n```',
-  gallery: 'gallery ${1:photos}\n- ![${2:Caption}](${3:image.png})\n```',
-  sql: 'sql\n-- id="${1:query}" source="${2:data.csv}" view="${3:table}"\nSELECT ${4:*} FROM ${5:data};\n```',
-};
 const MARKERS = ['toc', 'bibliography', 'pagebreak', 'attrs', 'query:'];
 
 /** Completion and hover for the YAMD syntax: fence types, callout types, references, query headers and columns. */
@@ -31,7 +26,14 @@ export function registerCompletion(context: vscode.ExtensionContext): void {
 
       switch (ctx.kind) {
         case 'widget-type':
-          return Object.entries(WIDGET_SNIPPETS).map(([type, body]) => item(type, vscode.CompletionItemKind.Snippet, { insertText: new vscode.SnippetString(body), detail: type === 'sql' ? 'query block' : `${type} widget`, sortText: type }));
+          return WIDGET_TYPES.map((type) =>
+            item(type, vscode.CompletionItemKind.Snippet, {
+              // The user has typed the opening fence already.
+              insertText: new vscode.SnippetString(widgetSnippet(type, { today: todayIso() }).replace(/^```/, '')),
+              detail: WIDGET_TEMPLATES[type].description,
+              sortText: type,
+            }),
+          );
         case 'callout-type':
           return CALLOUT_TYPES.map((t) => item(t, vscode.CompletionItemKind.EnumMember, { insertText: new vscode.SnippetString(`${t}] \${1:Title}`) }));
         case 'marker':

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import { toDeck } from '../src/core/study/deck';
 import { cardNodes, dataFileNodes, outlineNodes, studyNodes, widgetNodes } from '../src/core/sidebar/nodes';
 import type { Card } from '../src/core/study/cards';
 
@@ -42,10 +43,21 @@ describe('sidebar views', () => {
   test('flashcards show due, new and later, and per course', () => {
     const card = (id: string, course?: string): Card => ({ id, kind: 'qa', front: id, back: 'a', line: 0, path: '/n.md', ...(course ? { course } : {}) });
     const cards = [card('a', 'CS101'), card('b', 'CS101'), card('c', 'Geo')];
-    const nodes = cardNodes(cards, { version: 1, cards: {} }, '2026-11-05', 20);
+    const deck = toDeck(cards, () => '/ws');
+    const nodes = cardNodes(deck, { version: 1, cards: {} }, '2026-11-05', 20);
     assert.deepEqual(nodes.slice(0, 3).map((n) => n.label), ['Due today: 0', 'New: 3', 'Scheduled later: 0']);
-    assert.deepEqual(nodes[3]?.children?.map((c) => [c.label, c.description, c.review]), [['CS101', '0 due · 2 new', 'CS101'], ['Geo', '0 due · 1 new', 'Geo']]);
+    assert.deepEqual(nodes[3]?.children?.map((c) => [c.label, c.description, c.review]), [
+      ['CS101', '0 due · 2 new', { kind: 'course', course: 'CS101' }],
+      ['Geo', '0 due · 1 new', { kind: 'course', course: 'Geo' }],
+    ]);
     assert.deepEqual(cardNodes([], { version: 1, cards: {} }, '2026-11-05', 20), []);
+  });
+
+  test('flashcards for the open note and by tag', () => {
+    const deck = toDeck([{ id: 'a', kind: 'qa', front: 'a', back: 'b', line: 0, path: '/ws/n.md', tags: ['exam'] }], () => '/ws');
+    const nodes = cardNodes(deck, { version: 1, cards: {} }, '2026-11-05', 20, '/ws/n.md');
+    assert.deepEqual(nodes.find((n) => n.label === 'This note')?.review, { kind: 'note', path: '/ws/n.md' });
+    assert.deepEqual(nodes.find((n) => n.label === 'By tag')?.children?.map((c) => c.label), ['#exam']);
   });
 
   test('study progress lists courses, stale notes and study time', () => {

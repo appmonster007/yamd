@@ -33,6 +33,17 @@ SELECT id, title, status FROM bugs WHERE status != 'closed';
 
 `view` is `table` (default), `board` (`group="status"`) or `chart` (`type="bar|line" x="owner" y="n"`). CSV and JSON load into a table named after the file. Only `SELECT` runs; use **YAMD: Open Query Source in SQL Client** for changes. **YAMD: Run Query** writes a Markdown snapshot (50 rows at most) under the block.
 
+### Write queries
+
+A `` ```sql `` query block is read-only and re-runs automatically whenever its note is previewed or its data file changes — correct for reads, but it means a write can never live there safely: opening a note would be enough to run it. A **write query** is a separate, plain `.sql` file instead (not a block in a note), so it is never read, rendered or run by anything other than an explicit command:
+
+````sql
+-- source="applications.csv"
+UPDATE applications SET status = 'Closed' WHERE status = 'Applied' AND applied < date('now', '-60 day');
+````
+
+**YAMD: New Write Query** creates one (by default in `.yamd/queries/`) from a template. **YAMD: Run Write Query** (also a CodeLens, "Run Write Query", above the file's `source=` line) is the *only* way a write query ever runs: it asks you to allow the first write to a given file each session, refuses if the file changed on disk since it was last read, applies every statement in the file as one transaction (all of it or none of it), and logs the result in the "YAMD Databases" output channel. CSV and JSON are rewritten in full after a successful write; SQLite is written to a temporary file and renamed into place atomically. Writes are refused outright in an untrusted workspace.
+
 ## Callouts, references and Build
 
 Study notes use Obsidian-style callouts. A callout ends at the first line that doesn't start with `>`, so leave a blank line after it:
@@ -86,9 +97,13 @@ In a widget panel, the pencil on a card opens a form for due date, owner, tags a
 
 **Run All Queries in This Note** refreshes every query snapshot (`yamd.queries.refreshOnSave` does it for existing snapshots when you save). **Export as Single Markdown File** inlines images and query results; **Export Widget as HTML** writes one widget as a read-only page. **Transcribe Audio** runs the speech-to-text command you set in `yamd.audio.transcribeCommand`. **Study This Note** turns definitions, theorems and questions into flashcards, and a once-a-day reminder lists due cards and deadlines. **Check This Note** lists everything wrong with the note (missing images and data files, dangling references, unknown citation keys, widget, callout and marker problems) and fixes the safe ones.
 
+## AI assistants
+
+The first time you open a trusted workspace with no `AGENTS.md`, YAMD offers to create one describing its widgets, queries, write queries and commands, so an AI coding assistant doesn't have to guess YAMD's syntax. **YAMD: Update AGENTS.md for AI Assistants** regenerates it on demand (`yamd.agentsFile.enabled` turns off the one-time offer; the command still works). The same summary is also exposed live as a VS Code Language Model Tool (`yamd_list_features`) to chat participants that support it, such as GitHub Copilot Chat.
+
 ## Settings
 
-`yamd.audio.folder`, `yamd.audio.transcribeCommand`, `yamd.queries.refreshOnSave`, `yamd.statusBar.enabled`, `yamd.study.reminders`, `yamd.build.onSave`, `yamd.build.linkCitations`, `yamd.study.newCardsPerDay`, `yamd.study.pomodoroMinutes`, `yamd.study.staleAfterDays`.
+`yamd.audio.folder`, `yamd.audio.transcribeCommand`, `yamd.queries.refreshOnSave`, `yamd.statusBar.enabled`, `yamd.study.reminders`, `yamd.build.onSave`, `yamd.build.linkCitations`, `yamd.study.newCardsPerDay`, `yamd.study.pomodoroMinutes`, `yamd.study.staleAfterDays`, `yamd.agentsFile.enabled`.
 
 ## What changed from 0.1
 

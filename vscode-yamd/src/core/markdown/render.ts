@@ -243,8 +243,6 @@ class Renderer {
         return this.studyBlock(b);
       case 'derivation':
         return this.derivation(b);
-      case 'card':
-        return this.cardBlock(b);
       case 'kanban':
         return renderBoard(this.boardContext(), buildBoard(b));
       case 'calendar':
@@ -253,8 +251,6 @@ class Renderer {
         return renderTimeline(this.boardContext(), buildTimeline(b));
       case 'gallery':
         return renderGallery(this.boardContext(), buildGallery(b));
-      case 'html':
-        return `<div${this.attrs(b.attrs, b.line, ['raw-html'])}><div class="code-title">Raw HTML (not rendered: trusted mode is off)</div><pre><code>${escapeHtml(b.raw)}</code></pre></div>`;
       default:
         return `<div${this.attrs(b.attrs, b.line, ['directive', `directive-${b.name}`])}>\n${this.blocks(b.children)}\n</div>`;
     }
@@ -278,14 +274,6 @@ class Renderer {
     return `<div${this.attrs(b.attrs, b.line, ['math-block', 'derivation'])}>${body}</div>`;
   }
 
-  /** A flashcard in a note: the question, with the answer behind a button. */
-  private cardBlock(b: ContainerBlock): string {
-    const at = b.children.findIndex((c) => c.type === 'thematicBreak');
-    const front = at === -1 ? b.children : b.children.slice(0, at);
-    const back = at === -1 ? [] : b.children.slice(at + 1);
-    const answer = back.length ? `<details class="card-answer"><summary>Show answer</summary>\n${this.blocks(back)}\n</details>` : '';
-    return `<div${this.attrs(b.attrs, b.line, ['card'])} role="group" aria-label="Flashcard"><div class="card-front">\n${this.blocks(front)}\n</div>${answer}</div>`;
-  }
 
   private boardContext(): BoardContext {
     return {
@@ -406,26 +394,16 @@ class Renderer {
             return `<em>${inner}</em>`;
           case 'bold':
             return `<strong>${inner}</strong>`;
-          case 'boldItalic':
-            return `<strong><em>${inner}</em></strong>`;
-          case 'underline':
-            return `<u>${inner}</u>`;
           case 'strike':
             return `<del>${inner}</del>`;
-          case 'highlight':
-            return `<mark>${inner}</mark>`;
-          case 'sub':
-            return `<sub>${inner}</sub>`;
-          case 'sup':
-            return `<sup>${inner}</sup>`;
         }
         return inner;
       }
       case 'code':
         return `<code>${escapeHtml(n.value)}</code>`;
       case 'math': {
-        const math = this.options.renderMath?.(n.value, false);
-        return math !== undefined ? `<span class="math-inline">${math}</span>` : `<code class="math">${escapeHtml(n.value)}</code>`;
+        const math = this.options.renderMath?.(n.value, Boolean(n.display));
+        return math !== undefined ? `<span class="math-${n.display ? 'display' : 'inline'}">${math}</span>` : `<code class="math">${escapeHtml(n.value)}</code>`;
       }
       case 'html':
         return this.html(n.value);
@@ -446,8 +424,6 @@ class Renderer {
       }
       case 'image':
         return this.image(n);
-      case 'span':
-        return `<span${this.attrs(n.attrs, undefined)}>${this.inline(n.children)}</span>`;
       case 'tag':
         return `<span class="tag" data-tag="${escapeHtml(n.name)}">#${escapeHtml(n.name)}</span>`;
       case 'attrs':
