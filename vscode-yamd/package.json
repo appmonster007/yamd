@@ -136,6 +136,11 @@
         "category": "YAMD"
       },
       {
+        "command": "yamd.updateAgentsFile",
+        "title": "Update AGENTS.md for AI Assistants",
+        "category": "YAMD"
+      },
+      {
         "command": "yamd.build",
         "title": "Build (Refresh Generated Sections)",
         "category": "YAMD"
@@ -683,9 +688,26 @@
           "type": "boolean",
           "default": true,
           "description": "Once a day, when a workspace opens, say how many flashcards are due and which deadlines are today or overdue."
+        },
+        "yamd.agentsFile.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "The first time a workspace with no AGENTS.md is opened, offer to create one describing YAMD's features for AI coding assistants. YAMD: Update AGENTS.md for AI Assistants always works regardless of this setting."
         }
       }
     },
+    "languageModelTools": [
+      {
+        "name": "yamd_list_features",
+        "tags": [
+          "yamd"
+        ],
+        "displayName": "List YAMD Features",
+        "modelDescription": "Lists what the YAMD VS Code extension adds to Markdown notes in this workspace: widget types (kanban, calendar, timeline, gallery), read-only SQL query blocks over CSV/JSON/SQLite, the separate write-query file format and how it is run, callouts and study tools, and the relevant commands. Call this before writing or editing a YAMD note, a query block, or a write-query .sql file, to use the real syntax and commands instead of guessing.",
+        "canBeReferencedInPrompt": true,
+        "userDescription": "List what the YAMD extension provides, for use by AI chat participants."
+      }
+    ],
     "viewsContainers": {
       "activitybar": [
         {

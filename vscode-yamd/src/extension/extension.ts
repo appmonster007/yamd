@@ -1,5 +1,6 @@
 import * as vscode from 'vscode';
 import { registerOnboarding } from './onboarding/commands';
+import { registerAgentsFile } from './onboarding/agentsFile';
 import { registerAudio } from './audio/recorder';
 import { mermaidFence } from '../core/markdown/mermaidFence';
 import { registerTranscribe } from './audio/transcribe';
@@ -42,6 +43,7 @@ export function activate(context: vscode.ExtensionContext): { extendMarkdownIt(m
   registerSidebarViews(context, studyIndex);
   registerAudio(context);
   registerOnboarding(context);
+  registerAgentsFile(context);
   registerWritingCommands(context);
   registerCompletion(context);
   registerAddCommands(context);

@@ -70,5 +70,12 @@ export const MENU: MenuGroup[] = [
       { label: '$(layout) Export one widget as HTML', command: 'yamd.exportWidget' },
     ],
   },
-  { title: 'Help', items: [{ label: '$(rocket) Welcome walkthrough', command: 'yamd.openWalkthrough' }, { label: '$(gear) YAMD settings', command: 'yamd.openSettings' }] },
+  {
+    title: 'Help',
+    items: [
+      { label: '$(rocket) Welcome walkthrough', command: 'yamd.openWalkthrough' },
+      { label: '$(gear) YAMD settings', command: 'yamd.openSettings' },
+      { label: '$(robot) Update AGENTS.md for AI assistants', command: 'yamd.updateAgentsFile' },
+    ],
+  },
 ];
