@@ -62,7 +62,36 @@ export function checkNote(lines: string[], ctx: CheckContext): NoteProblem[] {
       }
     }
   });
+  equationTargetProblems(lines, fenced, out);
   return out.sort((a, b) => a.line - b.line);
+}
+
+const EQ_TARGET = /^\s*\^(eq-[a-z0-9-]*)\s*$/;
+const FENCE = /^\s*(`{3,}|~{3,})\s*([A-Za-z]*)/;
+
+/** Whether `line` ends an equation: `$$` alone, `$$ … $$` on one line, or the close of a ```math block. */
+function endsEquation(lines: string[], line: number): boolean {
+  const text = (lines[line] ?? '').trim();
+  if (text === '$$' || /^\$\$.*\S.*\$\$$/.test(text)) return true;
+  if (!FENCE.test(text) || FENCE.exec(text)?.[2]) return false;
+  for (let i = line - 1; i >= 0; i--) {
+    const open = FENCE.exec(lines[i] ?? '');
+    if (open) return open[2] === 'math';
+  }
+  return false;
+}
+
+/** N005: an `^eq-…` target whose line above isn't an equation, so it is numbered but nothing shows. */
+function equationTargetProblems(lines: string[], fenced: Set<number>, out: NoteProblem[]): void {
+  lines.forEach((line, i) => {
+    const m = EQ_TARGET.exec(line);
+    if (!m || fenced.has(i)) return;
+    let prev = i - 1;
+    while (prev >= 0 && (lines[prev] ?? '').trim() === '') prev--;
+    if (prev < 0 || !endsEquation(lines, prev)) {
+      out.push({ line: i, code: 'N005', message: `"^${m[1]}" is not under an equation. Put it after $$ … $$ or a \`\`\`math block.`, severity: 'warning' });
+    }
+  });
 }
 
 /** Human-readable summary: counts by severity. */

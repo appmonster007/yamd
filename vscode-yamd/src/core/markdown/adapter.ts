@@ -176,6 +176,11 @@ export class Adapter {
         const children = this.inline(n.children ?? []);
         const attrs = takeLeadingAttrs(children);
         const blockId = takeBlockId(children);
+        // `$$ E = mc^2 $$` alone on its line(s) is a display equation, as on GitHub.
+        const only = children.filter((c) => !(c.type === 'text' && c.value.trim() === '') && c.type !== 'break');
+        if (only.length === 1 && only[0]?.type === 'math' && only[0].display) {
+          return { type: 'math', value: only[0].value, attrs, line, endLine };
+        }
         return {
           type: 'paragraph',
           children,
@@ -270,6 +275,8 @@ export class Adapter {
     }
     const meta = String(n.meta ?? '').trim();
     const attrs = meta ? (parseAttrBlock(meta) ?? undefined) : undefined;
+    // GitHub's other way to write display math.
+    if (n.lang === 'math' && closed) return { type: 'math', value: n.value ?? '', attrs, line, endLine };
     return { type: 'code', lang: n.lang ?? '', value: n.value ?? '', closed, attrs, line, endLine };
   }
 
@@ -412,7 +419,9 @@ export class Adapter {
       case 'yamdTag':
         return [{ type: 'tag', name: value.slice(1), range }];
       case 'yamdMathText':
-        return [{ type: 'math', value: value.slice(1, -1), range }];
+        return value.startsWith('$$')
+          ? [{ type: 'math', value: value.slice(2, -2).trim(), display: true, range }]
+          : [{ type: 'math', value: value.slice(1, -1), range }];
       default:
         return n.children ? kids() : value ? [{ type: 'text', value, range }] : [];
     }

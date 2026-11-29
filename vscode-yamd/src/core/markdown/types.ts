@@ -17,7 +17,8 @@ export type InlineNode =
   | { type: 'break'; soft?: boolean; range: Range }
   | { type: 'emphasis'; kind: EmphasisKind; children: InlineNode[]; range: Range }
   | { type: 'code'; value: string; range: Range }
-  | { type: 'math'; value: string; range: Range }
+  /** `display` for `$$…$$` written on one line; a paragraph of only that becomes a math block. */
+  | { type: 'math'; value: string; display?: boolean; range: Range }
   | {
       type: 'link';
       kind: 'inline' | 'reference' | 'auto' | 'wiki';

@@ -139,6 +139,7 @@ SELECT id, title, owner FROM bugs WHERE status = 'open';
 | N002 | a data file or gallery folder that does not exist |
 | N003 | a `[@fig-…]` reference with no target |
 | N004 | a citation key missing from the bibliography file |
+| N005 | an `^eq-…` target that is not under an equation |
 
 ## Install
 

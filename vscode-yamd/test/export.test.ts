@@ -110,3 +110,36 @@ describe('export dialect', () => {
     assert.doesNotMatch(render(parse('A #tag and ==mark==', 'gfm')), /class="tag"|<mark/);
   });
 });
+
+describe('math in prose', () => {
+  const rm = (v: string, display: boolean) => `<i>${display ? 'D' : 'I'}:${v}</i>`;
+  const out = (src: string) => render(parse(src, 'gfm'), { renderMath: rm });
+
+  test('inline $…$ is math, as on GitHub; prices are not', () => {
+    assert.match(out('Euler: $e^{i\\pi} + 1 = 0$.'), /<span class="math-inline"><i>I:e\^\{i\\pi\} \+ 1 = 0<\/i><\/span>/);
+    assert.doesNotMatch(out('It costs $5 and $10.'), /math/);
+    assert.doesNotMatch(out('A lone $$ sign'), /math/);
+  });
+
+  test('display math in each of its three forms is a math block', () => {
+    for (const src of ['$$ E = mc^2 $$', '$$\nE = mc^2\n$$', '```math\nE = mc^2\n```']) {
+      assert.match(out(src), /<div class="math-block"[^>]*><div class="math-display"><i>D:E = mc\^2\s*<\/i><\/div><\/div>/, src);
+    }
+  });
+
+  test('$$…$$ inside a sentence stays in the sentence', () => {
+    assert.match(out('So $$a$$ here'), /<p[^>]*>So <span class="math-display"><i>D:a<\/i><\/span> here<\/p>/);
+  });
+
+  test('an exported equation keeps its anchor and reference', () => {
+    const { html: h } = html('$$ E = mc^2 $$\n\n^eq-energy\n\nSee [@eq-energy].\n');
+    assert.match(h, /math-block/);
+    assert.match(h, /<a id="eq-energy"><\/a>/);
+    assert.match(h, /<a href="#eq-energy"[^>]*>Equation 1<\/a>/);
+  });
+
+  test('a flashcard answer renders its math', () => {
+    const { p } = html('> [!card] Euler?\n> $e^{i\\pi} + 1 = 0$\n');
+    assert.match(renderCards(p.cards, { renderMath: rm }).get(0) ?? '', /<i>I:e\^\{i\\pi\} \+ 1 = 0<\/i>/);
+  });
+});

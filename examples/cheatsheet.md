@@ -48,6 +48,24 @@ Accept / Reject at cursor, in a selection, or in the whole note.
 
 Front matter `aliases: [start]` and `tags: [hub]` also work.
 
+### Math
+
+````markdown
+Inline: $e^{i\pi} + 1 = 0$
+
+$$ E = mc^2 $$
+
+$$
+\int_0^1 x\,dx = \tfrac{1}{2}
+$$
+
+```math
+a^2 + b^2 = c^2
+```
+````
+
+The three display forms are the same as on GitHub. `$5 and $10` stays text.
+
 ### Cross-references
 
 `^id` on its own line after a figure, table or equation; prefix sets the numbering.

@@ -402,8 +402,8 @@ class Renderer {
       case 'code':
         return `<code>${escapeHtml(n.value)}</code>`;
       case 'math': {
-        const math = this.options.renderMath?.(n.value, false);
-        return math !== undefined ? `<span class="math-inline">${math}</span>` : `<code class="math">${escapeHtml(n.value)}</code>`;
+        const math = this.options.renderMath?.(n.value, Boolean(n.display));
+        return math !== undefined ? `<span class="math-${n.display ? 'display' : 'inline'}">${math}</span>` : `<code class="math">${escapeHtml(n.value)}</code>`;
       }
       case 'html':
         return this.html(n.value);

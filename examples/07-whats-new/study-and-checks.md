@@ -43,6 +43,7 @@ course: Examples
 | N002 | a data file or gallery folder that does not exist |
 | N003 | a `[@fig-…]` reference with no `^fig-…` target |
 | N004 | a citation key missing from the bibliography file |
+| N005 | an `^eq-…` target that is not under an equation |
 
 This note is clean, so the command reports nothing.
 
